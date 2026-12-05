@@ -1,10 +1,6 @@
 # Notlar
 
-<div align="center">
-
-**Telegram tarzında tasarlanmış, hızlı, güvenli ve internet erişimi gerektirmeyen yerel not defteri uygulaması.**
-
-</div>
+**Telegram tarzında tasarlanmış, hızlı, güvenli ve internet erişimi gerektirmeyen yerel not defteri uygulaması**
 
 ---
 
