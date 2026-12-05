@@ -1,0 +1,37 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.Notlar" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/save_button_bg</item>
+        <item name="colorSecondary">@color/save_button_bg</item>
+        <item name="colorSurface">@color/header_bg</item>
+        <item name="colorOnSurface">@color/header_text</item>
+        <item name="colorSurfaceVariant">@color/input_box_bg</item>
+        <item name="colorOnSurfaceVariant">@color/input_text</item>
+
+        <item name="alertDialogTheme">@style/Theme.Notlar.Dialog</item>
+        <item name="materialAlertDialogTheme">@style/Theme.Notlar.Dialog</item>
+
+        <item name="android:statusBarColor">@color/header_bg</item>
+        <item name="android:navigationBarColor">@color/input_bar_bg</item>
+    </style>
+
+    <style name="Theme.Notlar.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/header_bg</item>
+        <item name="colorOnSurface">@color/header_text</item>
+        <item name="colorSurfaceVariant">@color/input_box_bg</item>
+        <item name="colorOnSurfaceVariant">@color/input_text</item>
+        <item name="colorPrimary">@color/save_button_bg</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Notlar.Button.TextButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Notlar.Button.TextButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.Notlar.Button.TextButton</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Notlar.Dialog</item>
+    </style>
+
+    <style name="Widget.Notlar.Button.TextButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/save_button_bg</item>
+    </style>
+
+    <style name="ShapeAppearance.Notlar.Dialog" parent="">
+        <item name="cornerSize">28dp</item>
+    </style>
+</resources>

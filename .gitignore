@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+
+# Local configuration
+local.properties
+
+# IDEs
+.idea/
+*.iml
+.DS_Store
+
+# Artifacts
+.artifacts/
+
+# Other
+.kotlin/
+.externalNativeBuild/
+.cxx/
+captures/
+*.hprof
+*.log

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="chat_background">#17212B</color>
+    <color name="bubble_bg">#2B5278</color>
+    <color name="bubble_text">#F1F5F9</color>
+    <color name="bubble_time">#94A3B8</color>
+    <color name="input_bar_bg">#17212B</color>
+    <color name="input_box_bg">#242F3D</color>
+    <color name="input_text">#F8FAFC</color>
+    <color name="input_hint">#64748B</color>
+    <color name="save_button_bg">#2B5278</color>
+    <color name="save_button_icon">#FFFFFF</color>
+    <color name="header_bg">#17212B</color>
+    <color name="header_text">#F8FAFC</color>
+    <color name="date_header_bg">#4017212B</color>
+    <color name="date_header_text">#94A3B8</color>
+</resources>
