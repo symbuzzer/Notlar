@@ -44,18 +44,18 @@
     </style>
 
     <style name="Theme.Notlar.Oled.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">@color/oled_header_bg</item>
+        <item name="colorSurface">@color/oled_input_box_bg</item>
         <item name="colorOnSurface">@color/oled_header_text</item>
         <item name="colorSurfaceVariant">@color/oled_input_box_bg</item>
         <item name="colorOnSurfaceVariant">@color/oled_input_text</item>
-        <item name="colorSurfaceContainer">@color/oled_header_bg</item>
-        <item name="colorSurfaceContainerHigh">@color/oled_header_bg</item>
-        <item name="colorSurfaceContainerHighest">@color/oled_header_bg</item>
-        <item name="colorSurfaceContainerLow">@color/oled_header_bg</item>
-        <item name="colorSurfaceContainerLowest">@color/oled_header_bg</item>
-        <item name="android:colorBackground">@color/oled_header_bg</item>
-        <item name="android:backgroundTint">@color/oled_header_bg</item>
-        <item name="backgroundTint">@color/oled_header_bg</item>
+        <item name="colorSurfaceContainer">@color/oled_input_box_bg</item>
+        <item name="colorSurfaceContainerHigh">@color/oled_input_box_bg</item>
+        <item name="colorSurfaceContainerHighest">@color/oled_input_box_bg</item>
+        <item name="colorSurfaceContainerLow">@color/oled_input_box_bg</item>
+        <item name="colorSurfaceContainerLowest">@color/oled_input_box_bg</item>
+        <item name="android:colorBackground">@color/oled_input_box_bg</item>
+        <item name="android:backgroundTint">@color/oled_input_box_bg</item>
+        <item name="backgroundTint">@color/oled_input_box_bg</item>
         <item name="colorPrimary">@color/oled_accent</item>
         <item name="colorSecondary">@color/oled_accent</item>
         <item name="colorOnPrimary">@color/white</item>
