@@ -29,7 +29,7 @@
     <color name="oled_input_bar_bg">#000000</color>
     <color name="oled_input_box_bg">#1E1E1E</color>
     <color name="oled_input_text">#FFFFFF</color>
-    <color name="oled_save_button_bg">#262626</color>
+    <color name="oled_save_button_bg">#1E1E1E</color>
     <color name="oled_accent">#5288C1</color>
     <color name="oled_date_header_bg">#262626</color>
     <color name="oled_date_header_text">#E2E8F0</color>

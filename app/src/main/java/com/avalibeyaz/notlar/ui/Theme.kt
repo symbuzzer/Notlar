@@ -47,11 +47,11 @@ val NotlarDarkColorScheme = darkColorScheme(
 )
 
 val NotlarOledColorScheme = darkColorScheme(
-    primary = Color(0xFF5288C1),
+    primary = Color(0xFF2B5278),
     onPrimary = Color.White,
     primaryContainer = Color(0xFF1E1E1E),
     onPrimaryContainer = Color(0xFFF1F5F9),
-    secondary = Color(0xFF5288C1),
+    secondary = Color(0xFF2B5278),
     onSecondary = Color.White,
     surface = Color(0xFF1E1E1E),
     onSurface = Color(0xFFF8FAFC),

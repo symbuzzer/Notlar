@@ -56,8 +56,8 @@
         <item name="android:colorBackground">@color/oled_input_box_bg</item>
         <item name="android:backgroundTint">@color/oled_input_box_bg</item>
         <item name="backgroundTint">@color/oled_input_box_bg</item>
-        <item name="colorPrimary">@color/oled_accent</item>
-        <item name="colorSecondary">@color/oled_accent</item>
+        <item name="colorPrimary">@color/oled_save_button_bg</item>
+        <item name="colorSecondary">@color/oled_save_button_bg</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="elevationOverlayEnabled">false</item>
         <item name="buttonBarPositiveButtonStyle">@style/Widget.Notlar.Button.TextButton</item>
@@ -71,8 +71,8 @@
         <item name="colorOnSurface">@color/oled_header_text</item>
         <item name="colorSurfaceVariant">@color/oled_input_box_bg</item>
         <item name="colorOnSurfaceVariant">@color/oled_input_text</item>
-        <item name="colorPrimary">@color/oled_accent</item>
-        <item name="colorSecondary">@color/oled_accent</item>
+        <item name="colorPrimary">@color/oled_save_button_bg</item>
+        <item name="colorSecondary">@color/oled_save_button_bg</item>
         <item name="dateHeaderBg">@color/oled_date_header_bg</item>
         <item name="dateHeaderText">@color/oled_date_header_text</item>
         <item name="inputHintColor">@color/oled_input_hint</item>
