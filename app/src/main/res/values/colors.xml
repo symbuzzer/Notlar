@@ -22,4 +22,12 @@
     <color name="header_text">#1F2937</color>
     <color name="date_header_bg">#201F2937</color>
     <color name="date_header_text">#4B5563</color>
+
+    <color name="oled_chat_background">#000000</color>
+    <color name="oled_header_bg">#000000</color>
+    <color name="oled_header_text">#FFFFFF</color>
+    <color name="oled_input_bar_bg">#000000</color>
+    <color name="oled_input_box_bg">#1E1E1E</color>
+    <color name="oled_input_text">#FFFFFF</color>
+    <color name="oled_save_button_bg">#3390EC</color>
 </resources>

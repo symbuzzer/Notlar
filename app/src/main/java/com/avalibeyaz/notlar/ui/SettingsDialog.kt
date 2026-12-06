@@ -128,6 +128,11 @@ fun SettingsDialog(
                         selected = theme == AppCompatDelegate.MODE_NIGHT_YES,
                         onClick = { theme = AppCompatDelegate.MODE_NIGHT_YES }
                     )
+                    SettingsRadioButtonRow(
+                        text = stringResource(id = R.string.theme_oled),
+                        selected = theme == 4,
+                        onClick = { theme = 4 }
+                    )
                 }
 
                 HorizontalDivider()

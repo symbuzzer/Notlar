@@ -39,12 +39,33 @@ val NotlarDarkColorScheme = darkColorScheme(
     outline = Color(0xFF64748B)
 )
 
+val NotlarOledColorScheme = darkColorScheme(
+    primary = Color(0xFF3390EC),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF242F3D),
+    onPrimaryContainer = Color(0xFFF1F5F9),
+    secondary = Color(0xFF2B5278),
+    onSecondary = Color.White,
+    surface = Color(0xFF17212B),
+    onSurface = Color(0xFFF8FAFC),
+    surfaceVariant = Color(0xFF242F3D),
+    onSurfaceVariant = Color(0xFFF8FAFC),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFF8FAFC),
+    outline = Color(0xFF64748B)
+)
+
 @Composable
 fun NotlarTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    oledTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) NotlarDarkColorScheme else NotlarLightColorScheme
+    val colorScheme = when {
+        oledTheme -> NotlarOledColorScheme
+        darkTheme -> NotlarDarkColorScheme
+        else -> NotlarLightColorScheme
+    }
     MaterialTheme(
         colorScheme = colorScheme,
         content = content

@@ -3,7 +3,6 @@ package com.avalibeyaz.notlar.ui
 import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,10 +34,6 @@ import androidx.compose.ui.unit.sp
 import coil.compose.rememberAsyncImagePainter
 import com.avalibeyaz.notlar.R
 import com.avalibeyaz.notlar.data.RatingManager
-import android.content.Context
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.avalibeyaz.notlar"
 

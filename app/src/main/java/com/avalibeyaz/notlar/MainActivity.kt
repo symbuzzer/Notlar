@@ -23,17 +23,15 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.inputmethod.EditorInfo
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageButton
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -49,7 +47,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.text.HtmlCompat
 import androidx.core.view.MenuItemCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -68,8 +65,17 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
 class MainActivity : AppCompatActivity() {
+
+    companion object {
+        const val MODE_NIGHT_OLED = 4
+    }
 
     private lateinit var dbHelper: NotesDatabaseHelper
     private lateinit var notesAdapter: NotesAdapter
@@ -99,6 +105,23 @@ class MainActivity : AppCompatActivity() {
     private var editingNoteId: Long? = null
     private var isFormattingTask: Boolean = false
 
+    private val backPressedCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            if (notesAdapter.isSelectionMode) {
+                notesAdapter.exitSelectionMode()
+            } else if (editingNoteId != null) {
+                cancelEditing()
+            } else if (mediaRecorder != null) {
+                cancelAudioRecording()
+            }
+            updateBackPressState()
+        }
+    }
+
+    private fun updateBackPressState() {
+        backPressedCallback.isEnabled = notesAdapter.isSelectionMode || editingNoteId != null || mediaRecorder != null
+    }
+
     private var mediaRecorder: MediaRecorder? = null
     private var recordingOutputFile: File? = null
     private var recordingStartTime: Long = 0L
@@ -122,6 +145,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var onMicPermissionResult: ((Boolean) -> Unit)? = null
+    private var showAttachmentSheet by mutableStateOf(false)
+    private var isCameraDisabled = false
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -210,6 +235,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         applySavedTheme()
+        val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
+        val themeMode = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        if (themeMode == MODE_NIGHT_OLED) {
+            setTheme(R.style.Theme_Notlar_Oled)
+        }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
@@ -260,7 +290,9 @@ class MainActivity : AppCompatActivity() {
         handleIncomingIntent(intent)
 
         btnAttachNote.setOnClickListener {
-            showAttachmentOptionsDialog()
+            val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
+            isCameraDisabled = prefs.getBoolean("disable_camera_recording", false)
+            showAttachmentSheet = true
         }
 
         btnMic.setOnClickListener {
@@ -333,23 +365,65 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (notesAdapter.isSelectionMode) {
-                    notesAdapter.exitSelectionMode()
-                } else if (editingNoteId != null) {
-                    cancelEditing()
-                } else if (mediaRecorder != null) {
-                    cancelAudioRecording()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                }
-            }
-        })
+        onBackPressedDispatcher.addCallback(this, backPressedCallback)
+        updateBackPressState()
 
         if (intent?.action == Intent.ACTION_APPLICATION_PREFERENCES) {
             rvNotes.post { showSettingsDialog() }
+        }
+
+        val bottomSheetView = androidx.compose.ui.platform.ComposeView(this)
+        addContentView(bottomSheetView, android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT))
+        bottomSheetView.setContent {
+            val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
+            val isOled = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) == MODE_NIGHT_OLED
+            val isDark = isOled || (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            com.avalibeyaz.notlar.ui.NotlarTheme(darkTheme = isDark, oledTheme = isOled) {
+                if (showAttachmentSheet) {
+                    @OptIn(ExperimentalMaterial3Api::class)
+                    ModalBottomSheet(
+                        onDismissRequest = { showAttachmentSheet = false }
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 32.dp, start = 8.dp, end = 8.dp)
+                        ) {
+                            Text(
+                                text = getString(R.string.attach),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                            val options = if (isCameraDisabled) {
+                                listOf(
+                                    getString(R.string.attach_file) to { selectFilesLauncher.launch(arrayOf("*/*")) },
+                                    getString(R.string.attach_image) to { selectImagesLauncher.launch("image/*") }
+                                )
+                            } else {
+                                listOf(
+                                    getString(R.string.attach_file) to { selectFilesLauncher.launch(arrayOf("*/*")) },
+                                    getString(R.string.attach_image) to { selectImagesLauncher.launch("image/*") },
+                                    getString(R.string.take_photo) to { launchCameraPhoto() },
+                                    getString(R.string.record_video) to { launchCameraVideo() }
+                                )
+                            }
+                            options.forEach { (title, action) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            action()
+                                            showAttachmentSheet = false
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                ) {
+                                    Text(text = title, style = MaterialTheme.typography.bodyLarge)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -364,8 +438,10 @@ class MainActivity : AppCompatActivity() {
     private fun showDisclaimerDialog() {
         val composeView = androidx.compose.ui.platform.ComposeView(this).apply {
             setContent {
-                val isDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                com.avalibeyaz.notlar.ui.NotlarTheme(darkTheme = isDark) {
+                val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
+                val isOled = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) == MODE_NIGHT_OLED
+                val isDark = isOled || (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                com.avalibeyaz.notlar.ui.NotlarTheme(darkTheme = isDark, oledTheme = isOled) {
                     com.avalibeyaz.notlar.ui.DisclaimerDialog(
                         onAccept = {
                             disclaimerDialogRef?.dismiss()
@@ -460,6 +536,7 @@ class MainActivity : AppCompatActivity() {
             inputBarContainer.visibility = View.GONE
             viewDimOverlay.visibility = View.VISIBLE
             layoutRecordingBar.visibility = View.VISIBLE
+            updateBackPressState()
         } catch (e: Exception) {
             e.printStackTrace()
             Toast.makeText(this, getString(R.string.cannot_open_file), Toast.LENGTH_SHORT).show()
@@ -477,6 +554,7 @@ class MainActivity : AppCompatActivity() {
                 release()
             }
             mediaRecorder = null
+            updateBackPressState()
 
             val file = recordingOutputFile
             if (file != null && file.exists()) {
@@ -526,6 +604,7 @@ class MainActivity : AppCompatActivity() {
                 release()
             }
             mediaRecorder = null
+            updateBackPressState()
             recordingOutputFile?.delete()
         } catch (e: Exception) {
             e.printStackTrace()
@@ -539,7 +618,11 @@ class MainActivity : AppCompatActivity() {
     private fun applySavedTheme() {
         val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
         val themeMode = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-        AppCompatDelegate.setDefaultNightMode(themeMode)
+        if (themeMode == MODE_NIGHT_OLED) {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+        } else {
+            AppCompatDelegate.setDefaultNightMode(themeMode)
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -558,6 +641,7 @@ class MainActivity : AppCompatActivity() {
                 if (selectedNotes.size == 1 && selectedNotes[0].type == Note.TYPE_TEXT) {
                     val note = selectedNotes[0]
                     editingNoteId = note.id
+                    updateBackPressState()
                     notesAdapter.dimmedNoteId = note.id
                     notesAdapter.notifyDataSetChanged()
                     viewDimOverlay.visibility = View.VISIBLE
@@ -1160,6 +1244,7 @@ class MainActivity : AppCompatActivity() {
             notes = notesList,
             onSelectionChange = { selectedCount ->
                 updateSelectionToolbar(selectedCount)
+                updateBackPressState()
             },
             onMediaClick = { note ->
                 openMediaNote(note)
@@ -1361,38 +1446,6 @@ class MainActivity : AppCompatActivity() {
                 rvNotes.smoothScrollToPosition(notesAdapter.itemCount - 1)
             }
         }
-    }
-
-    private fun showAttachmentOptionsDialog() {
-        val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
-        val isCameraDisabled = prefs.getBoolean("disable_camera_recording", false)
-
-        val options = if (isCameraDisabled) {
-            arrayOf(
-                getString(R.string.attach_file),
-                getString(R.string.attach_image)
-            )
-        } else {
-            arrayOf(
-                getString(R.string.attach_file),
-                getString(R.string.attach_image),
-                getString(R.string.take_photo),
-                getString(R.string.record_video)
-            )
-        }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.attach))
-            .setItems(options) { dialog, which ->
-                when (which) {
-                    0 -> selectFilesLauncher.launch(arrayOf("*/*"))
-                    1 -> selectImagesLauncher.launch("image/*")
-                    2 -> if (!isCameraDisabled) launchCameraPhoto()
-                    3 -> if (!isCameraDisabled) launchCameraVideo()
-                }
-                dialog.dismiss()
-            }
-            .show()
     }
 
     private fun launchCameraPhoto() {
@@ -1688,6 +1741,7 @@ class MainActivity : AppCompatActivity() {
         if (editId != null) {
             dbHelper.updateNote(editId, text, timestamp)
             editingNoteId = null
+            updateBackPressState()
             notesAdapter.dimmedNoteId = null
             notesAdapter.notifyDataSetChanged()
             viewDimOverlay.visibility = View.GONE
@@ -1826,8 +1880,10 @@ class MainActivity : AppCompatActivity() {
 
         val composeView = androidx.compose.ui.platform.ComposeView(this).apply {
             setContent {
-                val isDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                com.avalibeyaz.notlar.ui.NotlarTheme(darkTheme = isDark) {
+                val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
+                val isOled = prefs.getInt("theme_mode", -1) == MODE_NIGHT_OLED
+                val isDark = isOled || (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                com.avalibeyaz.notlar.ui.NotlarTheme(darkTheme = isDark, oledTheme = isOled) {
                     com.avalibeyaz.notlar.ui.SettingsDialog(
                         initialAlignment = initialAlignment,
                         initialTheme = initialTheme,
@@ -1852,12 +1908,12 @@ class MainActivity : AppCompatActivity() {
                                 notesAdapter.alignmentMode = newAlignment
                                 notesAdapter.notifyDataSetChanged()
 
-                                AppCompatDelegate.setDefaultNightMode(newTheme)
+                                AppCompatDelegate.setDefaultNightMode(if (newTheme == MODE_NIGHT_OLED) AppCompatDelegate.MODE_NIGHT_YES else newTheme)
                                 AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags(newLangTag))
 
                                 activity.syncMicButtonVisibility(tempDisableMic)
                                 dialogRef?.dismiss()
-                                Unit
+                                activity.recreate()
                             }
 
                             if (!tempDisableCamera && ContextCompat.checkSelfPermission(activity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
@@ -1922,8 +1978,10 @@ class MainActivity : AppCompatActivity() {
 
         val composeView = androidx.compose.ui.platform.ComposeView(this).apply {
             setContent {
-                val isDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                com.avalibeyaz.notlar.ui.NotlarTheme(darkTheme = isDark) {
+                val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
+                val isOled = prefs.getInt("theme_mode", -1) == MODE_NIGHT_OLED
+                val isDark = isOled || (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                com.avalibeyaz.notlar.ui.NotlarTheme(darkTheme = isDark, oledTheme = isOled) {
                     com.avalibeyaz.notlar.ui.AboutDialog(
                         versionName = versionName ?: "1.0",
                         versionCode = versionCode,
@@ -2147,6 +2205,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun cancelEditing() {
         editingNoteId = null
+        updateBackPressState()
         notesAdapter.dimmedNoteId = null
         notesAdapter.notifyDataSetChanged()
         viewDimOverlay.visibility = View.GONE

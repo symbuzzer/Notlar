@@ -31,6 +31,17 @@
         <item name="android:textColor">@color/save_button_bg</item>
     </style>
 
+    <style name="Theme.Notlar.Oled" parent="Theme.Notlar">
+        <item name="colorSurface">@color/oled_header_bg</item>
+        <item name="colorOnSurface">@color/oled_header_text</item>
+        <item name="colorSurfaceVariant">@color/oled_input_box_bg</item>
+        <item name="colorOnSurfaceVariant">@color/oled_input_text</item>
+        <item name="colorPrimary">@color/oled_save_button_bg</item>
+        <item name="android:statusBarColor">@color/oled_header_bg</item>
+        <item name="android:navigationBarColor">@color/oled_input_bar_bg</item>
+        <item name="android:windowBackground">@color/oled_chat_background</item>
+    </style>
+
     <style name="ShapeAppearance.Notlar.Dialog" parent="">
         <item name="cornerSize">28dp</item>
     </style>

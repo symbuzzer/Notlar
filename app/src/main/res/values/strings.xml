@@ -43,6 +43,7 @@
     <string name="theme_auto">Auto (System)</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="theme_oled">OLED Black</string>
     <string name="language">Language</string>
     <string name="lang_auto">Auto (System)</string>
     <string name="lang_en">English</string>

@@ -43,6 +43,7 @@
     <string name="theme_auto">Otomatik (Sistem)</string>
     <string name="theme_light">Açık</string>
     <string name="theme_dark">Koyu</string>
+    <string name="theme_oled">Karanlık</string>
     <string name="language">Dil</string>
     <string name="lang_auto">Otomatik (Sistem)</string>
     <string name="lang_en">English</string>
