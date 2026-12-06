@@ -40,8 +40,7 @@ const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.av
 @Composable
 fun AboutDialog(
     versionName: String,
-    versionCode: Long,
-    onDismiss: () -> Unit
+    versionCode: Long
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -49,156 +48,147 @@ fun AboutDialog(
 
     val shareText = stringResource(id = R.string.share_app_text)
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Image(
-                painter = rememberAsyncImagePainter(model = R.mipmap.ic_launcher_round),
-                contentDescription = null,
-                modifier = Modifier.size(64.dp)
-            )
-        },
-        title = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = stringResource(id = R.string.version_format, "$versionName ($versionCode)"),
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp
-                    ),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                val developerName = "Av. Arb. Ali BEYAZ"
-                val fullText = "$developerName tarafından geliştirilmiştir"
-                val primaryColor = MaterialTheme.colorScheme.primary
-                val annotatedString = remember(fullText, developerName, primaryColor) {
-                    buildAnnotatedString {
-                        val startIndex = fullText.indexOf(developerName)
-                        if (startIndex >= 0) {
-                            val endIndex = startIndex + developerName.length
-                            append(fullText.substring(0, startIndex))
-                            withStyle(
-                                style = SpanStyle(
-                                    fontWeight = FontWeight.Bold,
-                                    color = primaryColor
-                                )
-                            ) {
-                                append(developerName)
-                            }
-                            append(fullText.substring(endIndex))
-                        } else {
-                            append(fullText)
-                        }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(scrollState)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(modifier = Modifier.height(12.dp))
+        Image(
+            painter = rememberAsyncImagePainter(model = R.mipmap.ic_launcher_round),
+            contentDescription = null,
+            modifier = Modifier.size(64.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(id = R.string.version_format, "$versionName ($versionCode)"),
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        val developerName = "Av. Arb. Ali BEYAZ"
+        val fullText = "$developerName tarafından geliştirilmiştir"
+        val primaryColor = MaterialTheme.colorScheme.primary
+        val annotatedString = remember(fullText, developerName, primaryColor) {
+            buildAnnotatedString {
+                val startIndex = fullText.indexOf(developerName)
+                if (startIndex >= 0) {
+                    val endIndex = startIndex + developerName.length
+                    append(fullText.substring(0, startIndex))
+                    withStyle(
+                        style = SpanStyle(
+                            fontWeight = FontWeight.Bold,
+                            color = primaryColor
+                        )
+                    ) {
+                        append(developerName)
                     }
-                }
-                Text(
-                    text = annotatedString,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { uriHandler.openUri("https://github.com/symbuzzer") }
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(id = R.string.about_app_description),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-            }
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                val shareAppDesc = stringResource(id = R.string.share_app)
-                AboutLinkItem(
-                    icon = Icons.Default.Share,
-                    description = shareAppDesc,
-                    onClick = {
-                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, "$shareText\n$PLAY_STORE_URL")
-                        }
-                        context.startActivity(Intent.createChooser(shareIntent, shareAppDesc))
-                    }
-                )
-
-                AboutLinkItem(
-                    icon = ImageVector.vectorResource(id = R.drawable.ic_whatsapp),
-                    description = stringResource(id = R.string.report_bug),
-                    onClick = { uriHandler.openUri("https://wa.me/AvAliBEYAZ") }
-                )
-
-                AboutLinkItem(
-                    icon = Icons.Default.Shop,
-                    description = stringResource(id = R.string.rate_app),
-                    onClick = { RatingManager.launchRatingAndStoreFlow(context) }
-                )
-
-                AboutLinkItem(
-                    icon = Icons.Default.Security,
-                    description = stringResource(id = R.string.privacy_policy),
-                    onClick = { uriHandler.openUri("https://github.com/symbuzzer/Notlar#gizlilik") }
-                )
-
-                val disclaimerAcceptedDate = remember(context) {
-                    com.avalibeyaz.notlar.data.DisclaimerManager.getDisclaimerAcceptedDateFormatted(context)
-                }
-                val disclaimerText = if (disclaimerAcceptedDate != null) {
-                    val baseText = stringResource(id = R.string.disclaimer)
-                    val dateText = stringResource(id = R.string.disclaimer_accepted_at, disclaimerAcceptedDate)
-                    buildAnnotatedString {
-                        append(baseText)
-                        withStyle(
-                            SpanStyle(
-                                fontStyle = FontStyle.Italic,
-                                fontSize = MaterialTheme.typography.labelSmall.fontSize,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        ) {
-                            append(dateText)
-                        }
-                    }
+                    append(fullText.substring(endIndex))
                 } else {
-                    buildAnnotatedString {
-                        append(stringResource(id = R.string.disclaimer))
-                    }
+                    append(fullText)
                 }
-
-                AboutLinkItem(
-                    icon = Icons.Default.Gavel,
-                    description = disclaimerText,
-                    onClick = { uriHandler.openUri("https://github.com/symbuzzer/Evrak#sorumluluk-reddi") }
-                )
-
-                AboutLinkItem(
-                    icon = Icons.AutoMirrored.Filled.Article,
-                    description = stringResource(id = R.string.open_source_libraries),
-                    onClick = { uriHandler.openUri("https://github.com/symbuzzer/Notlar#kullan%C4%B1lan-k%C3%BCt%C3%BCphaneler-ve-lisanslar%C4%B1") }
-                )
-
-                AboutLinkItem(
-                    icon = Icons.Default.Code,
-                    description = stringResource(id = R.string.source_code_github),
-                    onClick = { uriHandler.openUri("https://github.com/symbuzzer/Notlar") }
-                )
             }
-        },
-        confirmButton = {}
-    )
+        }
+        Text(
+            text = annotatedString,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { uriHandler.openUri("https://github.com/symbuzzer") }
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = stringResource(id = R.string.about_app_description),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+        val shareAppDesc = stringResource(id = R.string.share_app)
+        AboutLinkItem(
+            icon = Icons.Default.Share,
+            description = shareAppDesc,
+            onClick = {
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, "$shareText\n$PLAY_STORE_URL")
+                }
+                context.startActivity(Intent.createChooser(shareIntent, shareAppDesc))
+            }
+        )
+
+        AboutLinkItem(
+            icon = ImageVector.vectorResource(id = R.drawable.ic_whatsapp),
+            description = stringResource(id = R.string.report_bug),
+            onClick = { uriHandler.openUri("https://wa.me/AvAliBEYAZ") }
+        )
+
+        AboutLinkItem(
+            icon = Icons.Default.Shop,
+            description = stringResource(id = R.string.rate_app),
+            onClick = { RatingManager.launchRatingAndStoreFlow(context) }
+        )
+
+        AboutLinkItem(
+            icon = Icons.Default.Security,
+            description = stringResource(id = R.string.privacy_policy),
+            onClick = { uriHandler.openUri("https://github.com/symbuzzer/Notlar#gizlilik") }
+        )
+
+        val disclaimerAcceptedDate = remember(context) {
+            com.avalibeyaz.notlar.data.DisclaimerManager.getDisclaimerAcceptedDateFormatted(context)
+        }
+        val disclaimerText = if (disclaimerAcceptedDate != null) {
+            val baseText = stringResource(id = R.string.disclaimer)
+            val dateText = stringResource(id = R.string.disclaimer_accepted_at, disclaimerAcceptedDate)
+            buildAnnotatedString {
+                append(baseText)
+                withStyle(
+                    SpanStyle(
+                        fontStyle = FontStyle.Italic,
+                        fontSize = MaterialTheme.typography.labelSmall.fontSize,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                ) {
+                    append(dateText)
+                }
+            }
+        } else {
+            buildAnnotatedString {
+                append(stringResource(id = R.string.disclaimer))
+            }
+        }
+
+        AboutLinkItem(
+            icon = Icons.Default.Gavel,
+            description = disclaimerText,
+            onClick = { uriHandler.openUri("https://github.com/symbuzzer/Evrak#sorumluluk-reddi") }
+        )
+
+        AboutLinkItem(
+            icon = Icons.AutoMirrored.Filled.Article,
+            description = stringResource(id = R.string.open_source_libraries),
+            onClick = { uriHandler.openUri("https://github.com/symbuzzer/Notlar#kullan%C4%B1lan-k%C3%BCt%C3%BCphaneler-ve-lisanslar%C4%B1") }
+        )
+
+        AboutLinkItem(
+            icon = Icons.Default.Code,
+            description = stringResource(id = R.string.source_code_github),
+            onClick = { uriHandler.openUri("https://github.com/symbuzzer/Notlar") }
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+    }
 }
 
 @Composable
@@ -220,7 +210,7 @@ private fun AboutLinkItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -233,7 +223,7 @@ private fun AboutLinkItem(
         Text(
             text = description,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
     }

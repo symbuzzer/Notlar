@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="dateHeaderBg" format="color|reference" />
+    <attr name="dateHeaderText" format="color|reference" />
+    <attr name="inputHintColor" format="color|reference" />
+</resources>

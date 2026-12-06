@@ -15,7 +15,7 @@
         android:gravity="center"
         android:paddingHorizontal="16dp"
         android:paddingVertical="8dp"
-        android:textColor="@color/date_header_text"
+        android:textColor="?attr/dateHeaderText"
         android:textSize="13sp"
         android:textStyle="bold"
         tools:text="Daha eski notlar" />
