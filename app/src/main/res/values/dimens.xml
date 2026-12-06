@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="corner_bubble">16dp</dimen>
+    <dimen name="corner_bubble_tail">4dp</dimen>
+    <dimen name="corner_input">20dp</dimen>
+    <dimen name="corner_chip">12dp</dimen>
+    <dimen name="corner_dialog">28dp</dimen>
+</resources>

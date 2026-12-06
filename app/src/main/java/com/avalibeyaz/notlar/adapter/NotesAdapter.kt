@@ -18,10 +18,10 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import android.graphics.Paint
-import androidx.core.content.ContextCompat
 import android.content.res.ColorStateList
 import com.avalibeyaz.notlar.R
 import com.avalibeyaz.notlar.model.Note
+import com.avalibeyaz.notlar.ui.ThemeManager
 import java.io.File
 import java.text.DateFormat
 import java.text.SimpleDateFormat
@@ -319,18 +319,9 @@ class NotesAdapter(
 
             holder.tvTimestamp.text = formatTimestamp(context, note.timestamp, note.fileSize, note.mediaUri, isAudio, note.type, note.fileName)
 
-            val prefs = context.getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
-            val isOled = prefs.getInt("theme_mode", -1) == 4
-            if (isOled) {
-                val bubbleBgColor = android.graphics.Color.parseColor(if (alignmentMode == ALIGN_RIGHT) "#262626" else "#1E1E1E")
-                holder.bubbleContainer.background?.mutate()?.setTint(bubbleBgColor)
-            } else {
-                holder.bubbleContainer.background?.mutate()?.clearColorFilter()
-            }
-
             val isLeft = alignmentMode == ALIGN_LEFT
-            val bubbleTextColor = if (isOled) android.graphics.Color.parseColor("#FFFFFF") else ContextCompat.getColor(context, if (isLeft) R.color.input_text else R.color.bubble_text)
-            val bubbleTimeColor = if (isOled) android.graphics.Color.parseColor("#AAAAAA") else ContextCompat.getColor(context, if (isLeft) R.color.input_hint else R.color.bubble_time)
+            val bubbleTextColor = ThemeManager.themeColor(context, if (isLeft) R.attr.bubbleLeftText else R.attr.bubbleText)
+            val bubbleTimeColor = ThemeManager.themeColor(context, if (isLeft) R.attr.bubbleLeftTime else R.attr.bubbleTime)
             holder.tvFileName.setTextColor(bubbleTextColor)
             holder.tvTimestamp.setTextColor(bubbleTimeColor)
 
@@ -796,11 +787,9 @@ class NotesAdapter(
 
     private fun bindNoteContent(holder: NoteViewHolder, note: Note) {
         val context = holder.itemView.context
-        val prefs = context.getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
-        val isOled = prefs.getInt("theme_mode", -1) == 4
         val isLeft = alignmentMode == ALIGN_LEFT
-        val bubbleTextColor = if (isOled) android.graphics.Color.parseColor("#FFFFFF") else ContextCompat.getColor(context, if (isLeft) R.color.input_text else R.color.bubble_text)
-        val bubbleTimeColor = if (isOled) android.graphics.Color.parseColor("#AAAAAA") else ContextCompat.getColor(context, if (isLeft) R.color.input_hint else R.color.bubble_time)
+        val bubbleTextColor = ThemeManager.themeColor(context, if (isLeft) R.attr.bubbleLeftText else R.attr.bubbleText)
+        val bubbleTimeColor = ThemeManager.themeColor(context, if (isLeft) R.attr.bubbleLeftTime else R.attr.bubbleTime)
         holder.tvContent.setTextColor(bubbleTextColor)
 
         val maxBubbleWidth = (context.resources.displayMetrics.widthPixels * 0.82f).toInt()
@@ -849,7 +838,6 @@ class NotesAdapter(
                 holder.layoutTasksContainer.addView(titleTv)
                 startIndex = 1
             } else {
-                val bubbleTimeColor = ContextCompat.getColor(context, if (isLeft) R.color.input_hint else R.color.bubble_time)
                 val addTitleTv = TextView(context).apply {
                     this.text = context.getString(R.string.add_title)
                     textSize = 14f

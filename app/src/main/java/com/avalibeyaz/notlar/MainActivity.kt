@@ -60,6 +60,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.avalibeyaz.notlar.adapter.NotesAdapter
 import com.avalibeyaz.notlar.db.NotesDatabaseHelper
 import com.avalibeyaz.notlar.model.Note
+import com.avalibeyaz.notlar.ui.ThemeManager
+import com.avalibeyaz.notlar.ui.ThemeMode
 import com.google.android.material.appbar.MaterialToolbar
 import java.io.File
 import java.text.SimpleDateFormat
@@ -72,10 +74,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 class MainActivity : AppCompatActivity() {
-
-    companion object {
-        const val MODE_NIGHT_OLED = 4
-    }
 
     private lateinit var dbHelper: NotesDatabaseHelper
     private lateinit var notesAdapter: NotesAdapter
@@ -234,12 +232,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        applySavedTheme()
-        val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
-        val themeMode = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-        if (themeMode == MODE_NIGHT_OLED) {
-            setTheme(R.style.Theme_Notlar_Oled)
-        }
+        ThemeManager.applySavedTheme(this)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
@@ -375,10 +368,7 @@ class MainActivity : AppCompatActivity() {
         val bottomSheetView = androidx.compose.ui.platform.ComposeView(this)
         addContentView(bottomSheetView, android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT))
         bottomSheetView.setContent {
-            val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
-            val isOled = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) == MODE_NIGHT_OLED
-            val isDark = isOled || (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-            com.avalibeyaz.notlar.ui.NotlarTheme(darkTheme = isDark, oledTheme = isOled) {
+            com.avalibeyaz.notlar.ui.NotlarAppTheme {
                 if (showAttachmentSheet) {
                     @OptIn(ExperimentalMaterial3Api::class)
                     ModalBottomSheet(
@@ -446,10 +436,7 @@ class MainActivity : AppCompatActivity() {
     private fun showDisclaimerDialog() {
         val composeView = androidx.compose.ui.platform.ComposeView(this).apply {
             setContent {
-                val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
-                val isOled = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) == MODE_NIGHT_OLED
-                val isDark = isOled || (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                com.avalibeyaz.notlar.ui.NotlarTheme(darkTheme = isDark, oledTheme = isOled) {
+                com.avalibeyaz.notlar.ui.NotlarAppTheme {
                     com.avalibeyaz.notlar.ui.DisclaimerDialog(
                         onAccept = {
                             disclaimerDialogRef?.dismiss()
@@ -623,16 +610,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun applySavedTheme() {
-        val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
-        val themeMode = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-        if (themeMode == MODE_NIGHT_OLED) {
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-        } else {
-            AppCompatDelegate.setDefaultNightMode(themeMode)
-        }
-    }
-
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_main, menu)
         mainMenu = menu
@@ -795,6 +772,11 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent.createChooser(sendIntent, null))
     }
 
+    private fun styleDialogInput(input: EditText) {
+        input.setTextColor(ThemeManager.themeColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant))
+        input.setHintTextColor(ThemeManager.themeColor(this, R.attr.inputHintColor))
+    }
+
     private fun showProgressDialog(message: String): androidx.appcompat.app.AlertDialog {
         val progressBar = android.widget.ProgressBar(this).apply {
             isIndeterminate = true
@@ -825,6 +807,7 @@ class MainActivity : AppCompatActivity() {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
             hint = getString(R.string.backup_password_hint)
         }
+        styleDialogInput(input)
         val container = android.widget.FrameLayout(this).apply {
             setPadding(48, 24, 48, 0)
             addView(input)
@@ -839,14 +822,6 @@ class MainActivity : AppCompatActivity() {
             .create()
 
         dialog.setOnShowListener {
-            val isOledCheck = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE).getInt("theme_mode", -1) == MODE_NIGHT_OLED
-            if (isOledCheck) {
-                dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.setTextColor(android.graphics.Color.WHITE)
-                dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)?.setTextColor(android.graphics.Color.WHITE)
-                input.setTextColor(android.graphics.Color.WHITE)
-                input.setHintTextColor(android.graphics.Color.parseColor("#9CA3AF"))
-            }
-
             val positiveButton = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
             positiveButton.isEnabled = false
             positiveButton.alpha = 0.4f
@@ -979,6 +954,7 @@ class MainActivity : AppCompatActivity() {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
             hint = getString(R.string.restore_password_hint)
         }
+        styleDialogInput(input)
 
         val errorTextView = TextView(this).apply {
             setTextColor(android.graphics.Color.RED)
@@ -1003,14 +979,6 @@ class MainActivity : AppCompatActivity() {
             .create()
 
         dialog.setOnShowListener {
-            val isOledCheck = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE).getInt("theme_mode", -1) == MODE_NIGHT_OLED
-            if (isOledCheck) {
-                dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.setTextColor(android.graphics.Color.WHITE)
-                dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)?.setTextColor(android.graphics.Color.WHITE)
-                input.setTextColor(android.graphics.Color.WHITE)
-                input.setHintTextColor(android.graphics.Color.parseColor("#9CA3AF"))
-            }
-
             val positiveButton = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
             positiveButton.isEnabled = false
             positiveButton.alpha = 0.4f
@@ -1821,6 +1789,7 @@ class MainActivity : AppCompatActivity() {
             val px = (16 * resources.displayMetrics.density).toInt()
             setPadding(px, px, px, px)
         }
+        styleDialogInput(input)
 
         MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.add_title))
@@ -1893,7 +1862,7 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
 
         var currentAlignment = prefs.getString("alignment_mode", NotesAdapter.ALIGN_RIGHT) ?: NotesAdapter.ALIGN_RIGHT
-        var currentTheme = prefs.getInt("theme_mode", AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        var currentTheme = ThemeManager.getThemeMode(this).value
         val currentLocales = AppCompatDelegate.getApplicationLocales()
         var currentLangTag = if (currentLocales.isEmpty) "" else currentLocales.toLanguageTags()
         var currentDisableMic = prefs.getBoolean("disable_voice_recording", false)
@@ -1904,10 +1873,7 @@ class MainActivity : AppCompatActivity() {
 
         val composeView = androidx.compose.ui.platform.ComposeView(this).apply {
             setContent {
-                val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
-                val isOled = prefs.getInt("theme_mode", -1) == MODE_NIGHT_OLED
-                val isDark = isOled || (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                com.avalibeyaz.notlar.ui.NotlarTheme(darkTheme = isDark, oledTheme = isOled) {
+                com.avalibeyaz.notlar.ui.NotlarAppTheme {
                     com.avalibeyaz.notlar.ui.SettingsDialog(
                         initialAlignment = currentAlignment,
                         initialTheme = currentTheme,
@@ -1936,7 +1902,7 @@ class MainActivity : AppCompatActivity() {
                 val applyChangesAndDismiss: () -> Unit = {
                     prefs.edit()
                         .putString("alignment_mode", currentAlignment)
-                        .putInt("theme_mode", currentTheme)
+                        .putInt(ThemeManager.KEY_THEME_MODE, currentTheme)
                         .putBoolean("disable_voice_recording", tempDisableMic)
                         .putBoolean("disable_camera_recording", tempDisableCamera)
                         .commit()
@@ -1944,7 +1910,7 @@ class MainActivity : AppCompatActivity() {
                     notesAdapter.alignmentMode = currentAlignment
                     notesAdapter.notifyDataSetChanged()
 
-                    AppCompatDelegate.setDefaultNightMode(if (currentTheme == MODE_NIGHT_OLED) AppCompatDelegate.MODE_NIGHT_YES else currentTheme)
+                    ThemeManager.applyNightMode(ThemeMode.fromValue(currentTheme))
                     AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags(currentLangTag))
 
                     activity.syncMicButtonVisibility(tempDisableMic)
@@ -1982,14 +1948,6 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(getString(R.string.cancel), null)
             .create()
 
-        dialogRef?.setOnShowListener {
-            val isOledCheck = prefs.getInt("theme_mode", -1) == MODE_NIGHT_OLED
-            if (isOledCheck) {
-                dialogRef?.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(android.graphics.Color.WHITE)
-                dialogRef?.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(android.graphics.Color.WHITE)
-            }
-        }
-
         dialogRef?.show()
     }
 
@@ -2013,10 +1971,7 @@ class MainActivity : AppCompatActivity() {
 
         val composeView = androidx.compose.ui.platform.ComposeView(this).apply {
             setContent {
-                val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
-                val isOled = prefs.getInt("theme_mode", -1) == MODE_NIGHT_OLED
-                val isDark = isOled || (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                com.avalibeyaz.notlar.ui.NotlarTheme(darkTheme = isDark, oledTheme = isOled) {
+                com.avalibeyaz.notlar.ui.NotlarAppTheme {
                     com.avalibeyaz.notlar.ui.AboutDialog(
                         versionName = versionName ?: "1.0",
                         versionCode = versionCode

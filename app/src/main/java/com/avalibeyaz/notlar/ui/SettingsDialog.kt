@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.appcompat.app.AppCompatDelegate
 import com.avalibeyaz.notlar.R
 import com.avalibeyaz.notlar.adapter.NotesAdapter
 
@@ -103,23 +102,23 @@ fun SettingsDialog(
             )
             SettingsRadioButtonRow(
                 text = stringResource(id = R.string.theme_auto),
-                selected = theme == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
-                onClick = { theme = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM }
+                selected = theme == ThemeMode.SYSTEM.value,
+                onClick = { theme = ThemeMode.SYSTEM.value }
             )
             SettingsRadioButtonRow(
                 text = stringResource(id = R.string.theme_light),
-                selected = theme == AppCompatDelegate.MODE_NIGHT_NO,
-                onClick = { theme = AppCompatDelegate.MODE_NIGHT_NO }
+                selected = theme == ThemeMode.LIGHT.value,
+                onClick = { theme = ThemeMode.LIGHT.value }
             )
             SettingsRadioButtonRow(
                 text = stringResource(id = R.string.theme_dark),
-                selected = theme == AppCompatDelegate.MODE_NIGHT_YES,
-                onClick = { theme = AppCompatDelegate.MODE_NIGHT_YES }
+                selected = theme == ThemeMode.DARK.value,
+                onClick = { theme = ThemeMode.DARK.value }
             )
             SettingsRadioButtonRow(
                 text = stringResource(id = R.string.theme_oled),
-                selected = theme == 4,
-                onClick = { theme = 4 }
+                selected = theme == ThemeMode.OLED.value,
+                onClick = { theme = ThemeMode.OLED.value }
             )
         }
 

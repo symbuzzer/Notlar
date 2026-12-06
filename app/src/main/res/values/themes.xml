@@ -1,4 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Light + Dark. Dark values come from values-night/colors.xml. -->
     <style name="Theme.Notlar" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/save_button_bg</item>
         <item name="colorSecondary">@color/save_button_bg</item>
@@ -10,26 +12,38 @@
         <item name="dateHeaderText">@color/date_header_text</item>
         <item name="inputHintColor">@color/input_hint</item>
 
+        <item name="bubbleBg">@color/bubble_bg</item>
+        <item name="bubbleFullBg">@color/bubble_full_bg</item>
+        <item name="bubbleLeftBg">@color/bubble_left_bg</item>
+        <item name="bubbleText">@color/bubble_text</item>
+        <item name="bubbleLeftText">@color/bubble_left_text</item>
+        <item name="bubbleTime">@color/bubble_time</item>
+        <item name="bubbleLeftTime">@color/bubble_left_time</item>
+
+        <item name="checkBoxTint">@color/checkbox_tint</item>
+        <item name="checkBoxIconTint">@color/checkbox_icon_tint</item>
+
         <item name="alertDialogTheme">@style/Theme.Notlar.Dialog</item>
         <item name="materialAlertDialogTheme">@style/Theme.Notlar.Dialog</item>
 
+        <item name="android:windowBackground">@color/chat_background</item>
         <item name="android:statusBarColor">@color/header_bg</item>
         <item name="android:navigationBarColor">@color/input_bar_bg</item>
     </style>
 
     <style name="Theme.Notlar.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">@color/header_bg</item>
+        <item name="colorSurface">@color/dialog_bg</item>
         <item name="colorOnSurface">@color/header_text</item>
         <item name="colorSurfaceVariant">@color/input_box_bg</item>
         <item name="colorOnSurfaceVariant">@color/input_text</item>
-        <item name="colorSurfaceContainer">@color/header_bg</item>
-        <item name="colorSurfaceContainerHigh">@color/header_bg</item>
-        <item name="colorSurfaceContainerHighest">@color/header_bg</item>
-        <item name="colorSurfaceContainerLow">@color/header_bg</item>
-        <item name="colorSurfaceContainerLowest">@color/header_bg</item>
-        <item name="android:colorBackground">@color/header_bg</item>
-        <item name="android:backgroundTint">@color/header_bg</item>
-        <item name="backgroundTint">@color/header_bg</item>
+        <item name="colorSurfaceContainer">@color/dialog_bg</item>
+        <item name="colorSurfaceContainerHigh">@color/dialog_bg</item>
+        <item name="colorSurfaceContainerHighest">@color/dialog_bg</item>
+        <item name="colorSurfaceContainerLow">@color/dialog_bg</item>
+        <item name="colorSurfaceContainerLowest">@color/dialog_bg</item>
+        <item name="android:colorBackground">@color/dialog_bg</item>
+        <item name="android:backgroundTint">@color/dialog_bg</item>
+        <item name="backgroundTint">@color/dialog_bg</item>
         <item name="colorPrimary">@color/save_button_bg</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="elevationOverlayEnabled">false</item>
@@ -43,22 +57,23 @@
         <item name="android:textColor">?attr/colorPrimary</item>
     </style>
 
+    <!-- OLED -->
     <style name="Theme.Notlar.Oled.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">@color/oled_input_box_bg</item>
+        <item name="colorSurface">@color/oled_dialog_bg</item>
         <item name="colorOnSurface">@color/oled_header_text</item>
         <item name="colorSurfaceVariant">@color/oled_input_box_bg</item>
         <item name="colorOnSurfaceVariant">@color/oled_input_text</item>
-        <item name="colorSurfaceContainer">@color/oled_input_box_bg</item>
-        <item name="colorSurfaceContainerHigh">@color/oled_input_box_bg</item>
-        <item name="colorSurfaceContainerHighest">@color/oled_input_box_bg</item>
-        <item name="colorSurfaceContainerLow">@color/oled_input_box_bg</item>
-        <item name="colorSurfaceContainerLowest">@color/oled_input_box_bg</item>
-        <item name="android:colorBackground">@color/oled_input_box_bg</item>
-        <item name="android:backgroundTint">@color/oled_input_box_bg</item>
-        <item name="backgroundTint">@color/oled_input_box_bg</item>
-        <item name="colorPrimary">@color/oled_save_button_bg</item>
-        <item name="colorSecondary">@color/oled_save_button_bg</item>
-        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSurfaceContainer">@color/oled_dialog_bg</item>
+        <item name="colorSurfaceContainerHigh">@color/oled_dialog_bg</item>
+        <item name="colorSurfaceContainerHighest">@color/oled_dialog_bg</item>
+        <item name="colorSurfaceContainerLow">@color/oled_dialog_bg</item>
+        <item name="colorSurfaceContainerLowest">@color/oled_dialog_bg</item>
+        <item name="android:colorBackground">@color/oled_dialog_bg</item>
+        <item name="android:backgroundTint">@color/oled_dialog_bg</item>
+        <item name="backgroundTint">@color/oled_dialog_bg</item>
+        <item name="colorPrimary">@color/oled_dialog_accent</item>
+        <item name="colorSecondary">@color/oled_dialog_accent</item>
+        <item name="colorOnPrimary">@color/oled_dialog_on_accent</item>
         <item name="elevationOverlayEnabled">false</item>
         <item name="buttonBarPositiveButtonStyle">@style/Widget.Notlar.Button.TextButton</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.Notlar.Button.TextButton</item>
@@ -76,6 +91,18 @@
         <item name="dateHeaderBg">@color/oled_date_header_bg</item>
         <item name="dateHeaderText">@color/oled_date_header_text</item>
         <item name="inputHintColor">@color/oled_input_hint</item>
+
+        <item name="bubbleBg">@color/oled_bubble_bg</item>
+        <item name="bubbleFullBg">@color/oled_bubble_full_bg</item>
+        <item name="bubbleLeftBg">@color/oled_bubble_left_bg</item>
+        <item name="bubbleText">@color/oled_bubble_text</item>
+        <item name="bubbleLeftText">@color/oled_bubble_left_text</item>
+        <item name="bubbleTime">@color/oled_bubble_time</item>
+        <item name="bubbleLeftTime">@color/oled_bubble_left_time</item>
+
+        <item name="checkBoxTint">@color/oled_checkbox_tint</item>
+        <item name="checkBoxIconTint">@color/oled_checkbox_icon_tint</item>
+
         <item name="android:statusBarColor">@color/oled_header_bg</item>
         <item name="android:navigationBarColor">@color/oled_input_bar_bg</item>
         <item name="android:windowBackground">@color/oled_chat_background</item>
@@ -84,6 +111,6 @@
     </style>
 
     <style name="ShapeAppearance.Notlar.Dialog" parent="">
-        <item name="cornerSize">28dp</item>
+        <item name="cornerSize">@dimen/corner_dialog</item>
     </style>
 </resources>

@@ -1,6 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Date chips / hints -->
     <attr name="dateHeaderBg" format="color|reference" />
     <attr name="dateHeaderText" format="color|reference" />
     <attr name="inputHintColor" format="color|reference" />
+
+    <!-- Chat bubbles: sent (right) / full-width / received (left) -->
+    <attr name="bubbleBg" format="color|reference" />
+    <attr name="bubbleFullBg" format="color|reference" />
+    <attr name="bubbleLeftBg" format="color|reference" />
+    <attr name="bubbleText" format="color|reference" />
+    <attr name="bubbleLeftText" format="color|reference" />
+    <attr name="bubbleTime" format="color|reference" />
+    <attr name="bubbleLeftTime" format="color|reference" />
+
+    <!-- Selection-mode checkbox: box color and check mark color -->
+    <attr name="checkBoxTint" format="color|reference" />
+    <attr name="checkBoxIconTint" format="color|reference" />
 </resources>

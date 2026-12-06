@@ -8,6 +8,7 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
+    <!-- ===== Light palette (values-night overrides these for Dark) ===== -->
     <color name="chat_background">#FFFFFF</color>
     <color name="bubble_bg">#3390EC</color>
     <color name="bubble_text">#FFFFFF</color>
@@ -23,6 +24,23 @@
     <color name="date_header_bg">#201F2937</color>
     <color name="date_header_text">#4B5563</color>
 
+    <!-- Derived roles (aliases follow the night qualifier automatically) -->
+    <color name="bubble_full_bg">@color/bubble_bg</color>
+    <color name="bubble_left_bg">@color/input_box_bg</color>
+    <color name="bubble_left_text">@color/input_text</color>
+    <color name="bubble_left_time">@color/input_hint</color>
+    <color name="dialog_bg">@color/header_bg</color>
+
+    <!-- Selection-mode checkbox -->
+    <color name="checkbox_tint">@color/save_button_bg</color>
+    <color name="checkbox_icon_tint">#FFFFFF</color>
+
+    <!-- Compose dialog controls (checkbox / radio / section titles) -->
+    <color name="control_primary">@color/save_button_bg</color>
+    <color name="control_on_primary">#FFFFFF</color>
+    <color name="outline_color">#9CA3AF</color>
+
+    <!-- ===== OLED palette ===== -->
     <color name="oled_chat_background">#000000</color>
     <color name="oled_header_bg">#000000</color>
     <color name="oled_header_text">#FFFFFF</color>
@@ -34,4 +52,20 @@
     <color name="oled_date_header_bg">#262626</color>
     <color name="oled_date_header_text">#E2E8F0</color>
     <color name="oled_input_hint">#A1A1AA</color>
+
+    <color name="oled_bubble_bg">#262626</color>
+    <color name="oled_bubble_full_bg">@color/oled_input_box_bg</color>
+    <color name="oled_bubble_left_bg">@color/oled_input_box_bg</color>
+    <color name="oled_bubble_text">#FFFFFF</color>
+    <color name="oled_bubble_left_text">#FFFFFF</color>
+    <color name="oled_bubble_time">#AAAAAA</color>
+    <color name="oled_bubble_left_time">#AAAAAA</color>
+    <color name="oled_dialog_bg">@color/oled_input_box_bg</color>
+    <color name="oled_dialog_accent">#FFFFFF</color>
+    <color name="oled_dialog_on_accent">#000000</color>
+    <color name="oled_control_primary">#FFFFFF</color>
+    <color name="oled_control_on_primary">#000000</color>
+    <color name="oled_outline">#9CA3AF</color>
+    <color name="oled_checkbox_tint">#FFFFFF</color>
+    <color name="oled_checkbox_icon_tint">#000000</color>
 </resources>
