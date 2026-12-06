@@ -36,6 +36,7 @@
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:paddingVertical="8dp"
+            android:scrollbars="vertical"
             tools:listitem="@layout/item_note_bubble" />
 
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
@@ -112,6 +113,7 @@
                 android:autofillHints=""
                 android:background="@drawable/bg_input_box"
                 android:cursorVisible="true"
+                android:scrollbars="vertical"
                 android:hint="@string/input_hint"
                 android:inputType="textMultiLine|textCapSentences"
                 android:maxLines="4"

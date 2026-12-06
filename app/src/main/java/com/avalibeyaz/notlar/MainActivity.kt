@@ -22,6 +22,7 @@ import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.ImageButton
@@ -778,24 +779,36 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showProgressDialog(message: String): androidx.appcompat.app.AlertDialog {
-        val progressBar = android.widget.ProgressBar(this).apply {
-            isIndeterminate = true
-        }
-        val textView = TextView(this).apply {
-            text = message
-            textSize = 18f
-            gravity = android.view.Gravity.CENTER
-            setPadding(0, 20, 0, 0)
-        }
-        val layout = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            gravity = android.view.Gravity.CENTER
-            setPadding(64, 64, 64, 64)
-            addView(progressBar)
-            addView(textView)
+        val composeView = androidx.compose.ui.platform.ComposeView(this).apply {
+            setContent {
+                com.avalibeyaz.notlar.ui.NotlarAppTheme {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = androidx.compose.ui.Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        contentAlignment = androidx.compose.ui.Alignment.Center
+                    ) {
+                        androidx.compose.foundation.layout.Column(
+                            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+                        ) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.primary
+                            )
+                            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.ui.Modifier.height(16.dp))
+                            androidx.compose.material3.Text(
+                                text = message,
+                                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            }
         }
         return MaterialAlertDialogBuilder(this)
-            .setView(layout)
+            .setView(composeView)
             .setCancelable(false)
             .create()
     }
@@ -843,7 +856,12 @@ class MainActivity : AppCompatActivity() {
                 val progressDialog = showProgressDialog(getString(R.string.backing_up))
                 progressDialog.show()
                 lifecycleScope.launch(Dispatchers.IO) {
+                    val startTime = System.currentTimeMillis()
                     performBackup(password)
+                    val elapsedTime = System.currentTimeMillis() - startTime
+                    if (elapsedTime < 600) {
+                        kotlinx.coroutines.delay(600 - elapsedTime)
+                    }
                     withContext(Dispatchers.Main) {
                         progressDialog.dismiss()
                     }
@@ -1001,6 +1019,7 @@ class MainActivity : AppCompatActivity() {
                 progressDialog.show()
 
                 lifecycleScope.launch(Dispatchers.IO) {
+                    val startTime = System.currentTimeMillis()
                     val tempZipFile = File.createTempFile("restore_", ".zip", cacheDir)
                     try {
                         contentResolver.openInputStream(uri)?.use { inputStream ->
@@ -1018,6 +1037,11 @@ class MainActivity : AppCompatActivity() {
                         }
                         zipFile.extractAll(tempExtractDir.absolutePath)
                         tempZipFile.delete()
+
+                        val elapsedTime = System.currentTimeMillis() - startTime
+                        if (elapsedTime < 600) {
+                            kotlinx.coroutines.delay(600 - elapsedTime)
+                        }
 
                         withContext(Dispatchers.Main) {
                             progressDialog.dismiss()
@@ -1861,14 +1885,14 @@ class MainActivity : AppCompatActivity() {
     private fun showSettingsDialog() {
         val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
 
-        var currentAlignment = prefs.getString("alignment_mode", NotesAdapter.ALIGN_RIGHT) ?: NotesAdapter.ALIGN_RIGHT
-        var currentTheme = ThemeManager.getThemeMode(this).value
+        val currentAlignment = prefs.getString("alignment_mode", NotesAdapter.ALIGN_RIGHT) ?: NotesAdapter.ALIGN_RIGHT
+        val currentTheme = ThemeManager.getThemeMode(this).value
         val currentLocales = AppCompatDelegate.getApplicationLocales()
-        var currentLangTag = if (currentLocales.isEmpty) "" else currentLocales.toLanguageTags()
-        var currentDisableMic = prefs.getBoolean("disable_voice_recording", false)
-        var currentDisableCamera = prefs.getBoolean("disable_camera_recording", false)
+        val currentLangTag = if (currentLocales.isEmpty) "" else currentLocales.toLanguageTags()
+        val currentDisableMic = prefs.getBoolean("disable_voice_recording", false)
+        val currentDisableCamera = prefs.getBoolean("disable_camera_recording", false)
 
-        var dialogRef: androidx.appcompat.app.AlertDialog? = null
+        val dialog = androidx.appcompat.app.AppCompatDialog(this)
         val activity = this
 
         val composeView = androidx.compose.ui.platform.ComposeView(this).apply {
@@ -1880,75 +1904,65 @@ class MainActivity : AppCompatActivity() {
                         initialLanguageTag = currentLangTag,
                         initialDisableVoice = currentDisableMic,
                         initialDisableCamera = currentDisableCamera,
-                        onValuesChanged = { al, th, lt, dv, dc ->
-                            currentAlignment = al
-                            currentTheme = th
-                            currentLangTag = lt
-                            currentDisableMic = dv
-                            currentDisableCamera = dc
+                        onDismiss = { dialog.dismiss() },
+                        onSave = { al, th, lt, dv, dc ->
+                            var tempDisableMic = dv
+                            var tempDisableCamera = dc
+
+                            val applyChangesAndDismiss: () -> Unit = {
+                                prefs.edit()
+                                    .putString("alignment_mode", al)
+                                    .putInt(ThemeManager.KEY_THEME_MODE, th)
+                                    .putBoolean("disable_voice_recording", tempDisableMic)
+                                    .putBoolean("disable_camera_recording", tempDisableCamera)
+                                    .commit()
+
+                                notesAdapter.alignmentMode = al
+                                notesAdapter.notifyDataSetChanged()
+
+                                ThemeManager.applyNightMode(ThemeMode.fromValue(th))
+                                AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags(lt))
+
+                                activity.syncMicButtonVisibility(tempDisableMic)
+                                dialog.dismiss()
+                                activity.recreate()
+                            }
+
+                            if (!tempDisableCamera && ContextCompat.checkSelfPermission(activity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                                activity.pendingCameraAction = {
+                                    tempDisableCamera = false
+                                    checkAndRequestMicPermissionIfNeeded(tempDisableMic, applyChangesAndDismiss) {
+                                        tempDisableMic = true
+                                    }
+                                }
+                                activity.pendingCameraDeniedAction = {
+                                    tempDisableCamera = true
+                                    Toast.makeText(activity, activity.getString(R.string.permission_required), Toast.LENGTH_SHORT).show()
+                                }
+                                if (ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)) {
+                                    activity.showPermissionRationaleDialog(
+                                        activity.getString(R.string.camera_permission_title),
+                                        activity.getString(R.string.camera_permission_rationale)
+                                    ) {
+                                        activity.requestCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                    }
+                                } else {
+                                    activity.requestCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            } else {
+                                checkAndRequestMicPermissionIfNeeded(tempDisableMic, applyChangesAndDismiss) {
+                                    tempDisableMic = true
+                                }
+                            }
                         }
                     )
                 }
             }
         }
 
-        dialogRef = MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.settings))
-            .setView(composeView)
-            .setPositiveButton(getString(R.string.save_button)) { _, _ ->
-                var tempDisableMic = currentDisableMic
-                var tempDisableCamera = currentDisableCamera
-
-                val applyChangesAndDismiss: () -> Unit = {
-                    prefs.edit()
-                        .putString("alignment_mode", currentAlignment)
-                        .putInt(ThemeManager.KEY_THEME_MODE, currentTheme)
-                        .putBoolean("disable_voice_recording", tempDisableMic)
-                        .putBoolean("disable_camera_recording", tempDisableCamera)
-                        .commit()
-
-                    notesAdapter.alignmentMode = currentAlignment
-                    notesAdapter.notifyDataSetChanged()
-
-                    ThemeManager.applyNightMode(ThemeMode.fromValue(currentTheme))
-                    AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags(currentLangTag))
-
-                    activity.syncMicButtonVisibility(tempDisableMic)
-                    dialogRef?.dismiss()
-                    activity.recreate()
-                }
-
-                if (!tempDisableCamera && ContextCompat.checkSelfPermission(activity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                    activity.pendingCameraAction = {
-                        tempDisableCamera = false
-                        checkAndRequestMicPermissionIfNeeded(tempDisableMic, applyChangesAndDismiss) {
-                            tempDisableMic = true
-                        }
-                    }
-                    activity.pendingCameraDeniedAction = {
-                        tempDisableCamera = true
-                        Toast.makeText(activity, activity.getString(R.string.permission_required), Toast.LENGTH_SHORT).show()
-                    }
-                    if (ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)) {
-                        activity.showPermissionRationaleDialog(
-                            activity.getString(R.string.camera_permission_title),
-                            activity.getString(R.string.camera_permission_rationale)
-                        ) {
-                            activity.requestCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                        }
-                    } else {
-                        activity.requestCameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                    }
-                } else {
-                    checkAndRequestMicPermissionIfNeeded(tempDisableMic, applyChangesAndDismiss) {
-                        tempDisableMic = true
-                    }
-                }
-            }
-            .setNegativeButton(getString(R.string.cancel), null)
-            .create()
-
-        dialogRef?.show()
+        dialog.setContentView(composeView)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.show()
     }
 
     private fun showAboutDialog() {
@@ -1969,21 +1983,22 @@ class MainActivity : AppCompatActivity() {
             1L
         }
 
+        val dialog = androidx.appcompat.app.AppCompatDialog(this)
         val composeView = androidx.compose.ui.platform.ComposeView(this).apply {
             setContent {
                 com.avalibeyaz.notlar.ui.NotlarAppTheme {
                     com.avalibeyaz.notlar.ui.AboutDialog(
                         versionName = versionName ?: "1.0",
-                        versionCode = versionCode
+                        versionCode = versionCode,
+                        onDismiss = { dialog.dismiss() }
                     )
                 }
             }
         }
 
-        MaterialAlertDialogBuilder(this)
-            .setView(composeView)
-            .create()
-            .show()
+        dialog.setContentView(composeView)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.show()
     }
 
     private fun showPermissionRationaleDialog(title: String, message: String, onGrant: () -> Unit) {
