@@ -839,6 +839,14 @@ class MainActivity : AppCompatActivity() {
             .create()
 
         dialog.setOnShowListener {
+            val isOledCheck = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE).getInt("theme_mode", -1) == MODE_NIGHT_OLED
+            if (isOledCheck) {
+                dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.setTextColor(android.graphics.Color.WHITE)
+                dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)?.setTextColor(android.graphics.Color.WHITE)
+                input.setTextColor(android.graphics.Color.WHITE)
+                input.setHintTextColor(android.graphics.Color.parseColor("#9CA3AF"))
+            }
+
             val positiveButton = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
             positiveButton.isEnabled = false
             positiveButton.alpha = 0.4f
@@ -995,6 +1003,14 @@ class MainActivity : AppCompatActivity() {
             .create()
 
         dialog.setOnShowListener {
+            val isOledCheck = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE).getInt("theme_mode", -1) == MODE_NIGHT_OLED
+            if (isOledCheck) {
+                dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.setTextColor(android.graphics.Color.WHITE)
+                dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)?.setTextColor(android.graphics.Color.WHITE)
+                input.setTextColor(android.graphics.Color.WHITE)
+                input.setHintTextColor(android.graphics.Color.parseColor("#9CA3AF"))
+            }
+
             val positiveButton = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
             positiveButton.isEnabled = false
             positiveButton.alpha = 0.4f
@@ -1965,6 +1981,14 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(getString(R.string.cancel), null)
             .create()
+
+        dialogRef?.setOnShowListener {
+            val isOledCheck = prefs.getInt("theme_mode", -1) == MODE_NIGHT_OLED
+            if (isOledCheck) {
+                dialogRef?.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(android.graphics.Color.WHITE)
+                dialogRef?.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(android.graphics.Color.WHITE)
+            }
+        }
 
         dialogRef?.show()
     }

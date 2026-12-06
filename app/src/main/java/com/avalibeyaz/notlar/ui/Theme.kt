@@ -47,16 +47,16 @@ val NotlarDarkColorScheme = darkColorScheme(
 )
 
 val NotlarOledColorScheme = darkColorScheme(
-    primary = Color(0xFF2B5278),
-    onPrimary = Color.White,
+    primary = Color.White,
+    onPrimary = Color.Black,
     primaryContainer = Color(0xFF1E1E1E),
-    onPrimaryContainer = Color(0xFFF1F5F9),
-    secondary = Color(0xFF2B5278),
-    onSecondary = Color.White,
+    onPrimaryContainer = Color.White,
+    secondary = Color.White,
+    onSecondary = Color.Black,
     surface = Color(0xFF1E1E1E),
-    onSurface = Color(0xFFF8FAFC),
+    onSurface = Color.White,
     surfaceVariant = Color(0xFF1E1E1E),
-    onSurfaceVariant = Color(0xFFF8FAFC),
+    onSurfaceVariant = Color.White,
     surfaceContainer = Color(0xFF1E1E1E),
     surfaceContainerHigh = Color(0xFF1E1E1E),
     surfaceContainerHighest = Color(0xFF1E1E1E),
@@ -64,8 +64,8 @@ val NotlarOledColorScheme = darkColorScheme(
     surfaceContainerLowest = Color(0xFF1E1E1E),
     surfaceTint = Color.Transparent,
     background = Color(0xFF000000),
-    onBackground = Color(0xFFF8FAFC),
-    outline = Color(0xFF64748B)
+    onBackground = Color.White,
+    outline = Color(0xFF9CA3AF)
 )
 
 @Composable
