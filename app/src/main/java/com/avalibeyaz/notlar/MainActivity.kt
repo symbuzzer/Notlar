@@ -70,8 +70,15 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
 class MainActivity : AppCompatActivity() {
@@ -383,26 +390,35 @@ class MainActivity : AppCompatActivity() {
                                 .fillMaxWidth()
                                 .padding(bottom = 32.dp, start = 8.dp, end = 8.dp)
                         ) {
-                            Text(
-                                text = getString(R.string.attach),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(16.dp)
-                            )
-                            val options = if (isCameraDisabled) {
-                                listOf(
-                                    getString(R.string.attach_file) to { selectFilesLauncher.launch(arrayOf("*/*")) },
-                                    getString(R.string.attach_image) to { selectImagesLauncher.launch("image/*") }
+                            val options = buildList<Triple<ImageVector, String, () -> Unit>> {
+                                add(
+                                    Triple(
+                                        Icons.AutoMirrored.Filled.InsertDriveFile,
+                                        getString(R.string.attach_file)
+                                    ) { selectFilesLauncher.launch(arrayOf("*/*")) }
                                 )
-                            } else {
-                                listOf(
-                                    getString(R.string.attach_file) to { selectFilesLauncher.launch(arrayOf("*/*")) },
-                                    getString(R.string.attach_image) to { selectImagesLauncher.launch("image/*") },
-                                    getString(R.string.take_photo) to { launchCameraPhoto() },
-                                    getString(R.string.record_video) to { launchCameraVideo() }
+                                add(
+                                    Triple(
+                                        Icons.Default.Image,
+                                        getString(R.string.attach_image)
+                                    ) { selectImagesLauncher.launch("image/*") }
                                 )
+                                if (!isCameraDisabled) {
+                                    add(
+                                        Triple(
+                                            Icons.Default.PhotoCamera,
+                                            getString(R.string.take_photo)
+                                        ) { launchCameraPhoto() }
+                                    )
+                                    add(
+                                        Triple(
+                                            Icons.Default.Videocam,
+                                            getString(R.string.record_video)
+                                        ) { launchCameraVideo() }
+                                    )
+                                }
                             }
-                            options.forEach { (title, action) ->
+                            options.forEach { (icon, title, action) ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -410,8 +426,15 @@ class MainActivity : AppCompatActivity() {
                                             action()
                                             showAttachmentSheet = false
                                         }
-                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                                 ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                     Text(
                                         text = title,
                                         style = MaterialTheme.typography.bodyLarge,
