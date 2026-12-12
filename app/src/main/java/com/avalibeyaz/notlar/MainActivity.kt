@@ -17,13 +17,17 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import android.content.DialogInterface
+import android.text.InputType
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
@@ -1849,8 +1853,11 @@ class MainActivity : AppCompatActivity() {
         val currentTitle = if (hasTitle) lines[0] else null
 
         val input = EditText(this).apply {
-            hint = getString(R.string.add_title)
+            hint = getString(R.string.title_hint)
+            isSingleLine = true
             maxLines = 1
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            imeOptions = EditorInfo.IME_ACTION_DONE
             if (currentTitle != null) {
                 setText(currentTitle)
                 setSelection(currentTitle.length)
@@ -1860,42 +1867,66 @@ class MainActivity : AppCompatActivity() {
         }
         styleDialogInput(input)
 
-        MaterialAlertDialogBuilder(this)
+        fun saveTitle(dialog: DialogInterface) {
+            val title = input.text.toString().trim()
+            val mutableLines = note.content.split("\n").toMutableList()
+
+            val newContent = if (currentTitle != null) {
+                if (title.isEmpty()) {
+                    mutableLines.removeAt(0)
+                } else {
+                    mutableLines[0] = title
+                }
+                mutableLines.joinToString("\n")
+            } else {
+                if (title.isNotEmpty()) {
+                    "$title\n${note.content}"
+                } else {
+                    note.content
+                }
+            }
+
+            if (newContent != note.content) {
+                dbHelper.updateNote(note.id, newContent, note.timestamp)
+                val index = notesList.indexOfFirst { it.id == note.id }
+                if (index != -1) {
+                    notesList[index] = note.copy(content = newContent)
+                    notesAdapter.updateData(this)
+                }
+            }
+            dialog.dismiss()
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.add_title))
             .setView(input)
-            .setPositiveButton(getString(R.string.save_button)) { dialog, _ ->
-                val title = input.text.toString().trim()
-                val mutableLines = note.content.split("\n").toMutableList()
-
-                val newContent = if (currentTitle != null) {
-                    if (title.isEmpty()) {
-                        mutableLines.removeAt(0)
-                    } else {
-                        mutableLines[0] = title
-                    }
-                    mutableLines.joinToString("\n")
-                } else {
-                    if (title.isNotEmpty()) {
-                        "$title\n${note.content}"
-                    } else {
-                        note.content
-                    }
-                }
-
-                if (newContent != note.content) {
-                    dbHelper.updateNote(note.id, newContent, note.timestamp)
-                    val index = notesList.indexOfFirst { it.id == note.id }
-                    if (index != -1) {
-                        notesList[index] = note.copy(content = newContent)
-                        notesAdapter.updateData(this)
-                    }
-                }
-                dialog.dismiss()
+            .setPositiveButton(getString(R.string.save_button)) { d, _ ->
+                saveTitle(d)
             }
-            .setNegativeButton(getString(R.string.cancel)) { dialog, _ ->
-                dialog.dismiss()
+            .setNegativeButton(getString(R.string.cancel)) { d, _ ->
+                d.dismiss()
             }
-            .show()
+            .create()
+
+        input.setOnEditorActionListener { _, actionId, event ->
+            if (actionId == EditorInfo.IME_ACTION_DONE ||
+                (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            ) {
+                saveTitle(dialog)
+                true
+            } else {
+                false
+            }
+        }
+
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        dialog.show()
+
+        input.requestFocus()
+        input.post {
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+        }
     }
 
     private fun checkAndRequestMicPermissionIfNeeded(

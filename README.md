@@ -3,26 +3,27 @@
 
 **Telegram tarzında tasarlanmış, hızlı, güvenli ve internet erişimi gerektirmeyen yerel not defteri uygulaması**  
 
-**Notlar** uygulaması; kullanıcıların günlük notlarını, görev listelerini, belgelerini, ses kayıtlarını ve medya dosyalarını Telegram mesajlaşma arayüzüne benzer akışkan bir sohbet yapısı içinde güvenle saklamalarını sağlayan modern bir Android uygulamasıdır. Tamamen internet erişimi olmadan, yerel (offline) olarak çalışan uygulama, bulut bağımlılığı olmadan verilerinizin gizliliğini korur.
+**Notlar**; kullanıcıların günlük notlarını, görev listelerini, belgelerini, ses kayıtlarını ve medya dosyalarını Telegram mesajlaşma arayüzüne benzer akışkan bir sohbet yapısı içinde güvenle saklamalarını sağlayan açık kaynak kodlu, ücretsiz ve reklamsız Android uygulamasıdır. Tamamen internet erişimi olmadan, çevrimdışı (offline) olarak çalışan uygulama, bulut bağımlılığı olmadan verilerinizin gizliliğini korur.
 
 ## Özellikler
 
 - Tamamen ücretsiz ve reklamsız
+- Açık kaynak kodlu
+- İnternet erişimi yok, tamamen çevrimdışı
 - Sohbet baloncukları formatında not akışı
-- **Mesaj yazar gibi not alma**
-- **Görev listeleri ve tıklanabilir onay kutuları**
-- **Ses kaydı:** Mikrofon ile sesli notlar kaydetme ve uygulama içinde ses oynatıcı ile dinleme
-- **Fotoğraf çekme ve ekleme:** Kameradan doğrudan fotoğraf çekme veya galeriden resim ekleme
-- **Video kaydı:** Uygulama içinden video çekerek nota ekleme
-- **Yazı/belge/dosya ekleme:** Her türden metni, dokümanı ve dosyayı Notlar uygulaması ile paylaşarak notlara iliştirme
+- Mesaj yazar gibi not alma
+- Görev listeleri ve tıklanabilir onay kutuları
+- Ses kaydı: Mikrofon ile sesli notlar kaydetme ve uygulama içinde ses oynatıcı ile dinleme
+- Fotoğraf çekme ve ekleme: Kameradan doğrudan fotoğraf çekme veya galeriden resim ekleme
+- Video kaydı: Uygulama içinden video çekerek nota ekleme
+- Yazı/belge/dosya ekleme: Her türden metni, dokümanı ve dosyayı Notlar uygulaması ile paylaşarak notlara iliştirme
 - Tarih başlıkları (Bugün, Dün vb.) ile zaman bazlı gruplama
 - Mesaj hizalama seçenekleri (Sağ, Sol, Tam ekran)
 - Notları, eklentileri ve ses kayıtlarını tek tıkla `.not` formatında İndirilenler klasörüne şifreli olarak yedekleme
 - Yedek dosyasından geri yükleme
 - Geri yükleme sırasında mevcut notlarla birleştirme (Merge) veya üzerine yazma (Overwrite) seçenekleri
-- İnternet erişimi yok, tamamen çevrimdışı
 - Uygulamanın çalışması için herhangi bir izne ihtiyaç yok. Ancak sesli not, fotoğraf ve videolu not özellikleri kullanılacaksa mikrofon ve kamera erişimine izin verilmesi gerekir. Bu izinler her zaman geri alınabilir, uygulama ayarlarından bu izinleri kullanan özellikler doğrudan kapatılabilir
-- Yedekleme dosyası şifrelenir
+- Şifreli yedekleme
 
 ## Neden Notlar?
 

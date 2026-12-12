@@ -7,7 +7,7 @@
     <string name="cancel">İptal</string>
     <string name="note_copied">Panoya kopyalandı</string>
     <string name="about">Hakkında</string>
-    <string name="about_app_description">Telegram tarzında hızlı ve sade yerel not defteri uygulaması</string>
+    <string name="about_app_description">Açık kaynak kodlu, ücretsiz, reklamsız ve çevrimdışı not defteri</string>
     <string name="version_format">Notlar v%s</string>
     <string name="select_all">Tümünü seç</string>
     <string name="deselect_all">Tümünü kaldır</string>
@@ -27,7 +27,7 @@
     <string name="disclaimer_accepted_at">\n(Kabul tarihi: %1$s)</string>
     <string name="open_source_libraries">Uygulamada kullanılan açık kaynak kütüphaneleri görüntüleyin</string>
     <string name="source_code_github">Uygulamanın kaynak kodunu GitHub üzerinden inceleyin</string>
-    <string name="share_app_text">Notlar uygulamasını keşfedin - Telegram tarzında hızlı ve sade not defteri!</string>
+    <string name="share_app_text">Notlar uygulamasını indirin - Açık kaynak kodlu, ücretsiz, reklamsız ve çevrimdışı not defteri</string>
     <string name="attach">Eklenti</string>
     <string name="attach_file">Dosya ekle</string>
     <string name="attach_image">Resim ekle</string>
@@ -63,10 +63,10 @@
     <string name="restore_success">Veritabanı başarıyla geri yüklendi</string>
     <string name="restore_failed">Geri yükleme başarısız oldu</string>
     <string name="backup_password_title">Yedekleme şifresi</string>
-    <string name="backup_password_message">Yedeklemenizi şifrelemek için lütfen bir şifre girin. Şifrenizi unutmanız durumunda notlarınız geri yüklenemez!</string>
+    <string name="backup_password_message">Yedeklemenizi şifrelemek için lütfen bir şifre girin:</string>
     <string name="backup_password_hint">Şifre</string>
     <string name="restore_password_title">Geri yükleme şifresi</string>
-    <string name="restore_password_message">Lütfen bu yedek dosyası için şifreyi girin.</string>
+    <string name="restore_password_message">Lütfen bu yedek dosyası için şifreyi girin:</string>
     <string name="restore_password_hint">Şifre</string>
     <string name="wrong_password_error">Şifre yanlış!</string>
     <string name="copy_selected">Kopyala</string>
@@ -76,13 +76,14 @@
     <string name="voice_note">Ses kaydı</string>
     <string name="permission_required">İzin gerekli</string>
     <string name="camera_permission_title">Kamera izni gerekli</string>
-    <string name="camera_permission_rationale">Fotoğraf and video çekebilmek için kamera izni gereklidir.</string>
+    <string name="camera_permission_rationale">Fotoğraf and video çekebilmek için kamera izni gereklidir</string>
     <string name="audio_permission_title">Mikrofon izni gerekli</string>
-    <string name="audio_permission_rationale">Ses kaydı alabilmek için mikrofon izni gereklidir.</string>
+    <string name="audio_permission_rationale">Ses kaydı alabilmek için mikrofon izni gereklidir</string>
     <string name="grant_permission">İzin ver</string>
     <string name="open_settings">Ayarları aç</string>
     <string name="date_today">Bugün</string>
     <string name="date_yesterday">Dün</string>
     <string name="older_notes">Daha eski notlar</string>
     <string name="add_title">Başlık ekle</string>
+    <string name="title_hint">Başlık</string>
 </resources>
