@@ -28,7 +28,7 @@ object BackupManager {
         if (timestamp <= 0L) return null
 
         val date = Date(timestamp)
-        val dateFormat = DateFormat.getDateFormat(context)
+        val dateFormat = SimpleDateFormat("d MMMM yyyy", Locale.getDefault())
         val is24Hour = DateFormat.is24HourFormat(context)
         val timePattern = if (is24Hour) "HH:mm" else "h:mm a"
         val timeFormat = SimpleDateFormat(timePattern, Locale.getDefault())

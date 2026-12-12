@@ -38,26 +38,24 @@
                     android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
                     android:textColor="?attr/colorOnSurface" />
 
-                <TextView
-                    android:id="@+id/tvLastBackup"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_alignBaseline="@id/tvAppTitle"
-                    android:layout_marginStart="8dp"
-                    android:layout_toEndOf="@id/tvAppTitle"
-                    android:ellipsize="marquee"
-                    android:fadingEdgeLength="12dp"
-                    android:marqueeRepeatLimit="marquee_forever"
-                    android:requiresFadingEdge="horizontal"
-                    android:scrollHorizontally="true"
-                    android:singleLine="true"
-                    android:textColor="?attr/inputHintColor"
-                    android:textSize="12sp"
-                    tools:text="Son yedekleme: 12.12.2026 11:36" />
-
             </RelativeLayout>
 
         </com.google.android.material.appbar.MaterialToolbar>
+
+        <TextView
+            android:id="@+id/tvLastBackup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/colorSurface"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="6dp"
+            android:gravity="center"
+            android:textAlignment="center"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:textColor="?attr/inputHintColor"
+            android:textSize="12sp"
+            tools:text="Son yedekleme: 12 Aralık 2027 11:36" />
 
     </com.google.android.material.appbar.AppBarLayout>
 

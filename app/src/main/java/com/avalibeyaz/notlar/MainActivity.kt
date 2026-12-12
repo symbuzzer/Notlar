@@ -1425,6 +1425,7 @@ class MainActivity : AppCompatActivity() {
 
         if (notesAdapter.isSelectionMode) {
             toolbarTitleContainer.visibility = View.GONE
+            tvLastBackup.visibility = View.GONE
             supportActionBar?.setDisplayShowTitleEnabled(false)
             if (selectionHeaderView == null) {
                 selectionHeaderView = LayoutInflater.from(this).inflate(R.layout.layout_selection_header, toolbar, false)
@@ -1480,7 +1481,7 @@ class MainActivity : AppCompatActivity() {
             supportActionBar?.setDisplayShowCustomEnabled(false)
             supportActionBar?.setDisplayShowTitleEnabled(false)
             toolbarTitleContainer.visibility = View.VISIBLE
-            tvLastBackup.isSelected = true
+            tvLastBackup.visibility = View.VISIBLE
             toolbar.navigationIcon = null
 
             settingsItem?.isVisible = true
@@ -2265,7 +2266,6 @@ class MainActivity : AppCompatActivity() {
         val formattedDate = BackupManager.getLastBackupDateFormatted(this)
         val valueText = formattedDate ?: getString(R.string.last_backup_none)
         tvLastBackup.text = getString(R.string.last_backup_format, valueText)
-        tvLastBackup.isSelected = true
     }
 
     override fun onDestroy() {

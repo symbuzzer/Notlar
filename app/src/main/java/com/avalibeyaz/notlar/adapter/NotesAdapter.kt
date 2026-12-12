@@ -480,9 +480,9 @@ class NotesAdapter(
                 holder.bubbleContainer.setOnClickListener(null)
             }
 
-            holder.bubbleContainer.setOnLongClickListener {
+            val longClickListener = View.OnLongClickListener {
                 if (dimmedNoteId != null) {
-                    return@setOnLongClickListener true
+                    return@OnLongClickListener true
                 }
                 if (!isSelectionMode) {
                     onNoteLongClick(note)
@@ -491,6 +491,9 @@ class NotesAdapter(
                 }
                 true
             }
+
+            holder.bubbleContainer.setOnLongClickListener(longClickListener)
+            holder.itemView.setOnLongClickListener(longClickListener)
         }
     }
 
