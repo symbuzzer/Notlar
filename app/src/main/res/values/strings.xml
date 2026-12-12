@@ -44,10 +44,6 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_oled">OLED Black</string>
-    <string name="language">Language</string>
-    <string name="lang_auto">Auto (System)</string>
-    <string name="lang_en">English</string>
-    <string name="lang_tr">Türkçe</string>
     <string name="disable_voice_recording">Disable voice recording</string>
     <string name="disable_camera_recording">Disable camera and video recording</string>
     <string name="permissions">Permissions</string>
@@ -55,6 +51,8 @@
     <string name="backing_up">Backing up...</string>
     <string name="backup_success">Backup saved to Downloads: %s</string>
     <string name="backup_failed">Backup failed</string>
+    <string name="last_backup_format">Last backup: %1$s</string>
+    <string name="last_backup_none">none</string>
     <string name="restore">Restore</string>
     <string name="restoring">Restoring...</string>
     <string name="select_backup_file">Select backup file</string>

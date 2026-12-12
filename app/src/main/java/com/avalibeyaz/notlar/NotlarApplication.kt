@@ -1,2 +1,12 @@
 package com.avalibeyaz.notlar
-// Removed unused custom application class to restore clean theme and UI button styling.
+
+import android.app.Application
+import com.avalibeyaz.notlar.ui.ThemeManager
+
+class NotlarApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        val mode = ThemeManager.getThemeMode(this)
+        ThemeManager.applyNightMode(mode)
+    }
+}

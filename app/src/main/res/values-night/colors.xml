@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Splash screen explicit colors -->
+    <color name="splash_bg_light">#FFFFFF</color>
+    <color name="splash_bg_dark">#17212B</color>
+    <color name="splash_bg_oled">#000000</color>
+
     <color name="chat_background">#17212B</color>
     <color name="bubble_bg">#2B5278</color>
     <color name="bubble_text">#F1F5F9</color>

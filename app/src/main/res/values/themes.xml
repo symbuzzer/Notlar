@@ -141,6 +141,23 @@
         <item name="materialAlertDialogTheme">@style/Theme.Notlar.Oled.Dialog</item>
     </style>
 
+    <!-- Splash Screen themes -->
+    <style name="Theme.Notlar.Starting" parent="Theme.Notlar">
+        <item name="android:windowBackground">@color/chat_background</item>
+    </style>
+
+    <style name="Theme.Notlar.Starting.Light" parent="Theme.Notlar">
+        <item name="android:windowBackground">@color/splash_bg_light</item>
+    </style>
+
+    <style name="Theme.Notlar.Starting.Dark" parent="Theme.Notlar">
+        <item name="android:windowBackground">@color/splash_bg_dark</item>
+    </style>
+
+    <style name="Theme.Notlar.Starting.Oled" parent="Theme.Notlar.Oled">
+        <item name="android:windowBackground">@color/splash_bg_oled</item>
+    </style>
+
     <style name="ShapeAppearance.Notlar.Dialog" parent="">
         <item name="cornerSize">@dimen/corner_dialog</item>
     </style>

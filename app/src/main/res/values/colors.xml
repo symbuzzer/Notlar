@@ -8,6 +8,11 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
+    <!-- Splash screen explicit colors -->
+    <color name="splash_bg_light">#FFFFFF</color>
+    <color name="splash_bg_dark">#17212B</color>
+    <color name="splash_bg_oled">#000000</color>
+
     <!-- ===== Light palette (values-night overrides these for Dark) ===== -->
     <color name="chat_background">#FFFFFF</color>
     <color name="bubble_bg">#3390EC</color>

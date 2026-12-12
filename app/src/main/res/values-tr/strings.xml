@@ -44,10 +44,6 @@
     <string name="theme_light">Açık</string>
     <string name="theme_dark">Koyu</string>
     <string name="theme_oled">Karanlık</string>
-    <string name="language">Dil</string>
-    <string name="lang_auto">Otomatik (Sistem)</string>
-    <string name="lang_en">English</string>
-    <string name="lang_tr">Türkçe</string>
     <string name="disable_voice_recording">Ses kaydını kapat</string>
     <string name="disable_camera_recording">Kamera ve video kaydını kapat</string>
     <string name="permissions">İzinler</string>
@@ -55,6 +51,8 @@
     <string name="backing_up">Yedekleniyor...</string>
     <string name="backup_success">Yedek İndirilenler klasörüne kaydedildi: %s</string>
     <string name="backup_failed">Yedekleme başarısız oldu</string>
+    <string name="last_backup_format">Son yedekleme: %1$s</string>
+    <string name="last_backup_none">yapılmadı</string>
     <string name="restore">Geri yükle</string>
     <string name="restoring">Geri yükleniyor...</string>
     <string name="select_backup_file">Yedek dosyasını seçin</string>

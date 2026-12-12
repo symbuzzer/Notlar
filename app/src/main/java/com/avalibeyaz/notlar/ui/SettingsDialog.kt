@@ -21,15 +21,13 @@ import com.avalibeyaz.notlar.adapter.NotesAdapter
 fun SettingsDialog(
     initialAlignment: String,
     initialTheme: Int,
-    initialLanguageTag: String,
     initialDisableVoice: Boolean,
     initialDisableCamera: Boolean,
     onDismiss: () -> Unit,
-    onSave: (alignment: String, theme: Int, langTag: String, disableVoice: Boolean, disableCamera: Boolean) -> Unit
+    onSave: (alignment: String, theme: Int, disableVoice: Boolean, disableCamera: Boolean) -> Unit
 ) {
     var alignment by rememberSaveable { mutableStateOf(initialAlignment) }
     var theme by rememberSaveable { mutableStateOf(initialTheme) }
-    var languageTag by rememberSaveable { mutableStateOf(initialLanguageTag) }
     var disableVoice by rememberSaveable { mutableStateOf(initialDisableVoice) }
     var disableCamera by rememberSaveable { mutableStateOf(initialDisableCamera) }
 
@@ -152,32 +150,7 @@ fun SettingsDialog(
                             )
                         }
 
-                        HorizontalDivider()
 
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = stringResource(id = R.string.language),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 0.dp)
-                            )
-                            SettingsRadioButtonRow(
-                                text = stringResource(id = R.string.lang_auto),
-                                selected = languageTag.isEmpty(),
-                                onClick = { languageTag = "" }
-                            )
-                            SettingsRadioButtonRow(
-                                text = stringResource(id = R.string.lang_en),
-                                selected = languageTag.startsWith("en"),
-                                onClick = { languageTag = "en" }
-                            )
-                            SettingsRadioButtonRow(
-                                text = stringResource(id = R.string.lang_tr),
-                                selected = languageTag.startsWith("tr"),
-                                onClick = { languageTag = "tr" }
-                            )
-                        }
                     }
                 }
 
@@ -194,7 +167,7 @@ fun SettingsDialog(
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = {
-                            onSave(alignment, theme, languageTag, disableVoice, disableCamera)
+                            onSave(alignment, theme, disableVoice, disableCamera)
                         }
                     ) {
                         Text(text = stringResource(id = R.string.save_button))

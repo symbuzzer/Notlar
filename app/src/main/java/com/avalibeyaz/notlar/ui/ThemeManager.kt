@@ -1,7 +1,9 @@
 package com.avalibeyaz.notlar.ui
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.util.TypedValue
 import androidx.annotation.AttrRes
@@ -50,12 +52,67 @@ object ThemeManager {
         AppCompatDelegate.setDefaultNightMode(mode.nightMode)
     }
 
-    /** Call before super.onCreate(): sets the night mode and the OLED style if selected. */
+    /** Call before super.onCreate(): sets night mode, activity theme, and updates launcher alias. */
     fun applySavedTheme(activity: Activity) {
         val mode = getThemeMode(activity)
         applyNightMode(mode)
         if (mode == ThemeMode.OLED) {
             activity.setTheme(R.style.Theme_Notlar_Oled)
+        } else {
+            activity.setTheme(R.style.Theme_Notlar)
+        }
+        updateLauncherAlias(activity, mode)
+    }
+
+    /** Updates the active launcher component alias in PackageManager so the Android OS
+     * draws the exact window background color for cold launch before process start. */
+    fun updateLauncherAlias(context: Context, mode: ThemeMode) {
+        try {
+            val pm = context.packageManager
+            val pkg = context.packageName
+
+            val aliases = mapOf(
+                ThemeMode.SYSTEM to ComponentName(pkg, "$pkg.SplashActivitySystem"),
+                ThemeMode.LIGHT to ComponentName(pkg, "$pkg.SplashActivityLight"),
+                ThemeMode.DARK to ComponentName(pkg, "$pkg.SplashActivityDark"),
+                ThemeMode.OLED to ComponentName(pkg, "$pkg.SplashActivityOled")
+            )
+
+            val target = aliases[mode] ?: aliases[ThemeMode.SYSTEM]!!
+
+            aliases.values.forEach { alias ->
+                val state = if (alias == target) {
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                } else {
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                }
+                if (pm.getComponentEnabledSetting(alias) != state) {
+                    pm.setComponentEnabledSetting(
+                        alias,
+                        state,
+                        PackageManager.DONT_KILL_APP
+                    )
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    /** Returns the exact splash background color for the user's selected theme mode. */
+    @ColorInt
+    fun getSplashBackgroundColor(context: Context): Int {
+        val mode = getThemeMode(context)
+        return when (mode) {
+            ThemeMode.LIGHT -> ContextCompat.getColor(context, R.color.splash_bg_light)
+            ThemeMode.DARK -> ContextCompat.getColor(context, R.color.splash_bg_dark)
+            ThemeMode.OLED -> ContextCompat.getColor(context, R.color.splash_bg_oled)
+            ThemeMode.SYSTEM -> {
+                val nightMask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+                if (nightMask == Configuration.UI_MODE_NIGHT_YES) {
+                    ContextCompat.getColor(context, R.color.splash_bg_dark)
+                } else {
+                    ContextCompat.getColor(context, R.color.splash_bg_light)
+                }
+            }
         }
     }
 

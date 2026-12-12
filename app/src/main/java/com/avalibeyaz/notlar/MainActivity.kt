@@ -48,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.MenuItemCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -59,6 +60,7 @@ import net.lingala.zip4j.model.enums.AesKeyStrength
 import net.lingala.zip4j.model.enums.EncryptionMethod
 import androidx.recyclerview.widget.RecyclerView
 import com.avalibeyaz.notlar.adapter.NotesAdapter
+import com.avalibeyaz.notlar.data.BackupManager
 import com.avalibeyaz.notlar.db.NotesDatabaseHelper
 import com.avalibeyaz.notlar.model.Note
 import com.avalibeyaz.notlar.ui.ThemeManager
@@ -88,6 +90,8 @@ class MainActivity : AppCompatActivity() {
     private val notesList = mutableListOf<Note>()
 
     private lateinit var toolbar: MaterialToolbar
+    private lateinit var toolbarTitleContainer: View
+    private lateinit var tvLastBackup: TextView
     private lateinit var rvNotes: RecyclerView
     private lateinit var swipeRefreshLayout: androidx.swiperefreshlayout.widget.SwipeRefreshLayout
     private lateinit var etNoteInput: EditText
@@ -251,6 +255,10 @@ class MainActivity : AppCompatActivity() {
 
         toolbar = findViewById(R.id.toolbar)
         setSupportActionBar(toolbar)
+        supportActionBar?.setDisplayShowTitleEnabled(false)
+        toolbarTitleContainer = findViewById(R.id.toolbarTitleContainer)
+        tvLastBackup = findViewById(R.id.tvLastBackup)
+        updateLastBackupDisplay()
 
         headerBar = findViewById(R.id.headerBar)
         inputBarContainer = findViewById(R.id.inputBarContainer)
@@ -938,15 +946,24 @@ class MainActivity : AppCompatActivity() {
                 }
                 val uri = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
                 if (uri != null) {
-                    contentResolver.openOutputStream(uri)?.use { outputStream ->
-                        withContext(Dispatchers.IO) {
-                            tempZipFile.inputStream().use { inputStream ->
-                                inputStream.copyTo(outputStream)
+                    val outputStream = contentResolver.openOutputStream(uri)
+                    if (outputStream != null) {
+                        outputStream.use { out ->
+                            withContext(Dispatchers.IO) {
+                                tempZipFile.inputStream().use { inputStream ->
+                                    inputStream.copyTo(out)
+                                }
                             }
                         }
-                    }
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(this@MainActivity, getString(R.string.backup_success, fileName), Toast.LENGTH_LONG).show()
+                        BackupManager.setLastBackupTimestamp(this@MainActivity)
+                        withContext(Dispatchers.Main) {
+                            updateLastBackupDisplay()
+                            Toast.makeText(this@MainActivity, getString(R.string.backup_success, fileName), Toast.LENGTH_LONG).show()
+                        }
+                    } else {
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(this@MainActivity, getString(R.string.backup_failed), Toast.LENGTH_SHORT).show()
+                        }
                     }
                 } else {
                     withContext(Dispatchers.Main) {
@@ -958,7 +975,9 @@ class MainActivity : AppCompatActivity() {
                 if (!downloadsDir.exists()) downloadsDir.mkdirs()
                 val destFile = File(downloadsDir, fileName)
                 withContext(Dispatchers.IO) { tempZipFile.copyTo(destFile, overwrite = true) }
+                BackupManager.setLastBackupTimestamp(this@MainActivity)
                 withContext(Dispatchers.Main) {
+                    updateLastBackupDisplay()
                     Toast.makeText(this@MainActivity, getString(R.string.backup_success, fileName), Toast.LENGTH_LONG).show()
                 }
             }
@@ -1405,6 +1424,7 @@ class MainActivity : AppCompatActivity() {
         editSelectedItem?.let { MenuItemCompat.setTooltipText(it, getString(R.string.edit_selected)) }
 
         if (notesAdapter.isSelectionMode) {
+            toolbarTitleContainer.visibility = View.GONE
             supportActionBar?.setDisplayShowTitleEnabled(false)
             if (selectionHeaderView == null) {
                 selectionHeaderView = LayoutInflater.from(this).inflate(R.layout.layout_selection_header, toolbar, false)
@@ -1458,8 +1478,9 @@ class MainActivity : AppCompatActivity() {
             }
         } else {
             supportActionBar?.setDisplayShowCustomEnabled(false)
-            supportActionBar?.setDisplayShowTitleEnabled(true)
-            supportActionBar?.title = getString(R.string.app_name)
+            supportActionBar?.setDisplayShowTitleEnabled(false)
+            toolbarTitleContainer.visibility = View.VISIBLE
+            tvLastBackup.isSelected = true
             toolbar.navigationIcon = null
 
             settingsItem?.isVisible = true
@@ -1910,8 +1931,6 @@ class MainActivity : AppCompatActivity() {
 
         val currentAlignment = prefs.getString("alignment_mode", NotesAdapter.ALIGN_RIGHT) ?: NotesAdapter.ALIGN_RIGHT
         val currentTheme = ThemeManager.getThemeMode(this).value
-        val currentLocales = AppCompatDelegate.getApplicationLocales()
-        val currentLangTag = if (currentLocales.isEmpty) "" else currentLocales.toLanguageTags()
         val currentDisableMic = prefs.getBoolean("disable_voice_recording", false)
         val currentDisableCamera = prefs.getBoolean("disable_camera_recording", false)
 
@@ -1924,11 +1943,10 @@ class MainActivity : AppCompatActivity() {
                     com.avalibeyaz.notlar.ui.SettingsDialog(
                         initialAlignment = currentAlignment,
                         initialTheme = currentTheme,
-                        initialLanguageTag = currentLangTag,
                         initialDisableVoice = currentDisableMic,
                         initialDisableCamera = currentDisableCamera,
                         onDismiss = { dialog.dismiss() },
-                        onSave = { al, th, lt, dv, dc ->
+                        onSave = { al, th, dv, dc ->
                             var tempDisableMic = dv
                             var tempDisableCamera = dc
 
@@ -1944,7 +1962,6 @@ class MainActivity : AppCompatActivity() {
                                 notesAdapter.notifyDataSetChanged()
 
                                 ThemeManager.applyNightMode(ThemeMode.fromValue(th))
-                                AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags(lt))
 
                                 activity.syncMicButtonVisibility(tempDisableMic)
                                 dialog.dismiss()
@@ -2236,6 +2253,19 @@ class MainActivity : AppCompatActivity() {
         etNoteInput.text.clear()
         val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
         imm.hideSoftInputFromWindow(etNoteInput.windowToken, 0)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateLastBackupDisplay()
+    }
+
+    private fun updateLastBackupDisplay() {
+        if (!::tvLastBackup.isInitialized) return
+        val formattedDate = BackupManager.getLastBackupDateFormatted(this)
+        val valueText = formattedDate ?: getString(R.string.last_backup_none)
+        tvLastBackup.text = getString(R.string.last_backup_format, valueText)
+        tvLastBackup.isSelected = true
     }
 
     override fun onDestroy() {
