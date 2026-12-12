@@ -19,14 +19,14 @@
     <string name="report_bug">Geliştiriciye hata bildirin veya merhaba deyin</string>
     <string name="rate_app">Uygulamayı Play Store üzerinden değerlendirin</string>
     <string name="privacy_policy">Gizlilik bildirimine göz atın</string>
-    <string name="disclaimer">Kabul ettiğiniz feragatnameyi inceleyin</string>
+    <string name="disclaimer">Kabul ettiğiniz sorumluluk reddine göz atın</string>
     <string name="disclaimer_dialog_title">Sorumluluk reddi</string>
     <string name="disclaimer_dialog_message">Uygulamayı kullanabilmek için lütfen sorumluluk reddi beyanını inceleyip kabul edin</string>
     <string name="disclaimer_accept">Kabul et</string>
     <string name="disclaimer_decline">Kabul etmiyorum</string>
     <string name="disclaimer_accepted_at">\n(Kabul tarihi: %1$s)</string>
     <string name="open_source_libraries">Uygulamada kullanılan açık kaynak kütüphaneleri görüntüleyin</string>
-    <string name="source_code_github">Uygulamanın kaynak kodunu GitHub\'da görüntüleyin</string>
+    <string name="source_code_github">Uygulamanın kaynak kodunu GitHub üzerinden inceleyin</string>
     <string name="share_app_text">Notlar uygulamasını keşfedin - Telegram tarzında hızlı ve sade not defteri!</string>
     <string name="attach">Eklenti</string>
     <string name="attach_file">Dosya ekle</string>

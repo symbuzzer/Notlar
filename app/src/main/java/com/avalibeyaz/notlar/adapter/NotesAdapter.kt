@@ -738,12 +738,11 @@ class NotesAdapter(
 
     private fun formatTimestamp(context: Context, timestamp: Long, fileSize: Long? = null, mediaUri: String? = null, isAudio: Boolean = false, noteType: String? = null, fileName: String? = null): String {
         val date = Date(timestamp)
-        val dateTimeFormat = DateFormat.getDateTimeInstance(
-            DateFormat.SHORT,
-            DateFormat.SHORT,
-            Locale.getDefault()
-        )
-        val timeStr = dateTimeFormat.format(date)
+        val dateFormat = SimpleDateFormat("d MMMM yyyy", Locale.getDefault())
+        val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
+        val timePattern = if (is24Hour) "HH:mm" else "h:mm a"
+        val timeFormat = SimpleDateFormat(timePattern, Locale.getDefault())
+        val timeStr = "${dateFormat.format(date)} ${timeFormat.format(date)}"
         val parts = mutableListOf<String>()
 
         if (isAudio) {

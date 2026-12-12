@@ -19,14 +19,14 @@
     <string name="report_bug">Report a bug to the developer or say hello</string>
     <string name="rate_app">Rate the app on Play Store</string>
     <string name="privacy_policy">View the privacy notice</string>
-    <string name="disclaimer">Review the disclaimer you have accepted</string>
+    <string name="disclaimer">Review the disclaimer you accepted</string>
     <string name="disclaimer_dialog_title">Disclaimer</string>
     <string name="disclaimer_dialog_message">Please review and accept the disclaimer statement in order to use the application</string>
     <string name="disclaimer_accept">Accept</string>
     <string name="disclaimer_decline">Decline</string>
     <string name="disclaimer_accepted_at">\n(Acceptance date: %1$s)</string>
     <string name="open_source_libraries">View the open source libraries used in the app</string>
-    <string name="source_code_github">View the app\'s source code on GitHub</string>
+    <string name="source_code_github">Review the app\'s source code on GitHub</string>
     <string name="share_app_text">Check out Notes - A fast, Telegram-style note taking app!</string>
     <string name="attach">Attach</string>
     <string name="attach_file">Add file</string>

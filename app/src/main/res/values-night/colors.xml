@@ -21,6 +21,7 @@
     <color name="date_header_text">#94A3B8</color>
 
     <color name="dialog_bg">@color/input_box_bg</color>
+    <color name="dialog_surface_variant">#2B3847</color>
 
     <color name="control_primary">@color/bubble_bg</color>
     <color name="control_on_primary">#FFFFFF</color>
