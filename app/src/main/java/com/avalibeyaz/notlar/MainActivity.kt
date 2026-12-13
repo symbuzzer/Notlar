@@ -936,10 +936,36 @@ class MainActivity : AppCompatActivity() {
                 parameters.fileNameInZip = "notlar.db"
                 zipFile.addFile(dbFile, parameters)
 
+                val allNotes = dbHelper.getAllNotes()
+                val referencedFileNames = mutableSetOf<String>()
+                for (note in allNotes) {
+                    val mUri = note.mediaUri
+                    if (!mUri.isNullOrBlank()) {
+                        try {
+                            if (mUri.startsWith("file://")) {
+                                val path = android.net.Uri.parse(mUri).path
+                                if (path != null) {
+                                    val f = File(path)
+                                    if (f.exists()) referencedFileNames.add(f.name)
+                                }
+                            } else if (mUri.startsWith("/")) {
+                                val f = File(mUri)
+                                if (f.exists()) referencedFileNames.add(f.name)
+                            } else {
+                                referencedFileNames.add(mUri)
+                            }
+                        } catch (_: Exception) {}
+                    }
+                    val fName = note.fileName
+                    if (!fName.isNullOrBlank()) {
+                        referencedFileNames.add(fName)
+                    }
+                }
+
                 val filesFolder = filesDir
                 if (filesFolder.exists() && filesFolder.isDirectory) {
                     filesFolder.listFiles()?.forEach { file ->
-                        if (file.isFile) {
+                        if (file.isFile && referencedFileNames.contains(file.name)) {
                             parameters.fileNameInZip = "files/${file.name}"
                             zipFile.addFile(file, parameters)
                         }
@@ -2223,7 +2249,7 @@ class MainActivity : AppCompatActivity() {
             .setMessage(getString(R.string.delete_selected_confirm))
             .setPositiveButton(getString(R.string.delete)) { _, _ ->
                 for (note in selectedNotes) {
-                    dbHelper.deleteNote(note.id)
+                    dbHelper.deleteNote(this, note.id)
                     val index = notesList.indexOfFirst { it.id == note.id }
                     if (index != -1) {
                         notesList.removeAt(index)

@@ -136,10 +136,43 @@ class NotesDatabaseHelper(context: Context) :
         return notesList
     }
 
-    fun deleteNote(id: Long): Boolean {
+    fun deleteNote(context: Context, id: Long): Boolean {
         val db = this.writableDatabase
+        var mediaUriToDelete: String? = null
+        
+        val cursor = db.query(TABLE_NOTES, arrayOf(COLUMN_MEDIA_URI), "$COLUMN_ID=?", arrayOf(id.toString()), null, null, null)
+        if (cursor.moveToFirst()) {
+            val mediaUriIndex = cursor.getColumnIndex(COLUMN_MEDIA_URI)
+            if (mediaUriIndex != -1) {
+                mediaUriToDelete = cursor.getString(mediaUriIndex)
+            }
+        }
+        cursor.close()
+
         val result = db.delete(TABLE_NOTES, "$COLUMN_ID=?", arrayOf(id.toString()))
         db.close()
+
+        if (result > 0 && !mediaUriToDelete.isNullOrBlank()) {
+            try {
+                if (mediaUriToDelete.startsWith("file://")) {
+                    val path = android.net.Uri.parse(mediaUriToDelete).path
+                    if (path != null) {
+                        val file = java.io.File(path)
+                        if (file.exists()) file.delete()
+                    }
+                } else if (mediaUriToDelete.startsWith("/")) {
+                    val file = java.io.File(mediaUriToDelete)
+                    if (file.exists()) file.delete()
+                } else {
+                    // Internal storage relative file name fallback or similar
+                    val file = java.io.File(context.filesDir, mediaUriToDelete)
+                    if (file.exists()) file.delete()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+
         return result > 0
     }
 }

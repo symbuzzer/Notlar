@@ -380,8 +380,27 @@ class NotesAdapter(
                             crossfade(true)
                         }
                     }
-                    holder.ivNoteImage.setOnClickListener(null)
-                    holder.ivNoteImage.setOnLongClickListener(null)
+                    holder.ivNoteImage.setOnClickListener { _ ->
+                        if (dimmedNoteId != null && dimmedNoteId != note.id) {
+                            return@setOnClickListener
+                        }
+                        if (isSelectionMode) {
+                            toggleSelection(note.id)
+                        } else {
+                            onMediaClick(note)
+                        }
+                    }
+                    holder.ivNoteImage.setOnLongClickListener { _ ->
+                        if (dimmedNoteId != null) {
+                            return@setOnLongClickListener true
+                        }
+                        if (!isSelectionMode) {
+                            onNoteLongClick(note)
+                        } else {
+                            toggleSelection(note.id)
+                        }
+                        true
+                    }
 
                     if (note.content.isNotBlank() && note.content != note.fileName) {
                         bindNoteContent(holder, note)
