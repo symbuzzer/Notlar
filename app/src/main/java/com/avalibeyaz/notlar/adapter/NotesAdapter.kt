@@ -358,8 +358,17 @@ class NotesAdapter(
                             bottomMargin = (4 * density).toInt()
                         }
                         if (isSelectionMode) {
-                            holder.tvImageTitle.setOnClickListener(null)
+                            holder.tvImageTitle.setOnClickListener {
+                                if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
+                            }
+                            holder.tvImageTitle.setOnLongClickListener {
+                                if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
+                                true
+                            }
                         } else {
+                            holder.tvImageTitle.setOnLongClickListener(null)
+                            holder.tvImageTitle.isFocusable = true
+                            holder.tvImageTitle.isFocusableInTouchMode = true
                             holder.tvImageTitle.setOnClickListener {
                                 onRenameClick?.invoke(note)
                             }
@@ -367,12 +376,26 @@ class NotesAdapter(
                     } else {
                         holder.tvImageTitle.visibility = View.GONE
                         holder.tvImageTitle.setOnClickListener(null)
+                        holder.tvImageTitle.setOnLongClickListener(null)
                     }
 
                     note.mediaUri?.let { uriString ->
                         holder.ivNoteImage.load(uriString) {
                             crossfade(true)
                         }
+                    }
+
+                    if (isSelectionMode) {
+                        holder.ivNoteImage.setOnClickListener {
+                            if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
+                        }
+                        holder.ivNoteImage.setOnLongClickListener {
+                            if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
+                            true
+                        }
+                    } else {
+                        holder.ivNoteImage.setOnClickListener(null)
+                        holder.ivNoteImage.setOnLongClickListener(null)
                     }
 
                     if (note.content.isNotBlank() && note.content != note.fileName) {
@@ -387,6 +410,7 @@ class NotesAdapter(
                     holder.ivNoteImage.visibility = View.GONE
                     holder.tvImageTitle.visibility = View.GONE
                     holder.tvImageTitle.setOnClickListener(null)
+                    holder.tvImageTitle.setOnLongClickListener(null)
                     holder.layoutFileAttachment.visibility = View.VISIBLE
                     val displayName = if (isVoiceRecording(note)) {
                         val rawName = note.fileName ?: note.content
@@ -402,51 +426,95 @@ class NotesAdapter(
                     holder.tvFileName.text = displayName
                     holder.tvFileName.isSelected = true
 
+                    if (isSelectionMode) {
+                        holder.tvFileName.setOnClickListener {
+                            if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
+                        }
+                        holder.tvFileName.setOnLongClickListener {
+                            if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
+                            true
+                        }
+                        holder.ivFileIcon.setOnClickListener {
+                            if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
+                        }
+                        holder.ivFileIcon.setOnLongClickListener {
+                            if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
+                            true
+                        }
+                    } else {
+                        holder.tvFileName.setOnClickListener(null)
+                        holder.tvFileName.setOnLongClickListener(null)
+                        holder.ivFileIcon.setOnClickListener(null)
+                        holder.ivFileIcon.setOnLongClickListener(null)
+                        holder.tvFileName.isFocusable = true
+                        holder.tvFileName.isFocusableInTouchMode = true
+                    }
+
                     if (isAudio) {
                         if (currentlyPlayingNoteId == note.id && currentMediaPlayer != null) {
                             currentlyPlayingHolder = holder
                             holder.tvFileName.visibility = View.GONE
                             holder.sbAudioProgress.visibility = View.VISIBLE
                             holder.ivStopIcon.visibility = View.VISIBLE
-                            holder.ivStopIcon.setOnClickListener {
-                                stopAudioPlayback()
-                            }
-                            val player = currentMediaPlayer!!
-                            val duration = try { player.duration } catch (_: Exception) { 0 }
-                            val current = try { player.currentPosition } catch (_: Exception) { 0 }
-                            if (duration > 0) {
-                                holder.sbAudioProgress.max = duration
-                            }
-                            if (!isUserSeeking) {
-                                holder.sbAudioProgress.progress = current
-                            }
-
-                            if (player.isPlaying) {
-                                holder.ivFileIcon.setImageResource(R.drawable.ic_pause)
-                                progressHandler.removeCallbacks(updateProgressRunnable)
-                                progressHandler.post(updateProgressRunnable)
+                            if (isSelectionMode) {
+                                holder.ivStopIcon.setOnClickListener {
+                                    if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
+                                }
+                                holder.ivStopIcon.setOnLongClickListener {
+                                    if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
+                                    true
+                                }
+                                holder.sbAudioProgress.setOnTouchListener { v, event ->
+                                    if (event.action == android.view.MotionEvent.ACTION_UP) {
+                                        v.performClick()
+                                        if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
+                                    }
+                                    true
+                                }
                             } else {
-                                holder.ivFileIcon.setImageResource(R.drawable.ic_play)
+                                holder.ivStopIcon.setOnLongClickListener(null)
+                                holder.ivStopIcon.setOnClickListener {
+                                    stopAudioPlayback()
+                                }
+                                holder.sbAudioProgress.setOnTouchListener(null)
+                                holder.sbAudioProgress.isEnabled = true
+                                val player = currentMediaPlayer!!
+                                val duration = try { player.duration } catch (_: Exception) { 0 }
+                                val current = try { player.currentPosition } catch (_: Exception) { 0 }
+                                if (duration > 0) {
+                                    holder.sbAudioProgress.max = duration
+                                }
+                                if (!isUserSeeking) {
+                                    holder.sbAudioProgress.progress = current
+                                }
+
+                                if (player.isPlaying) {
+                                    holder.ivFileIcon.setImageResource(R.drawable.ic_pause)
+                                    progressHandler.removeCallbacks(updateProgressRunnable)
+                                    progressHandler.post(updateProgressRunnable)
+                                } else {
+                                    holder.ivFileIcon.setImageResource(R.drawable.ic_play)
+                                }
+
+                                holder.sbAudioProgress.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                                    override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                                        if (fromUser && currentlyPlayingNoteId == note.id) {
+                                            currentMediaPlayer?.seekTo(progress)
+                                        }
+                                    }
+
+                                    override fun onStartTrackingTouch(seekBar: SeekBar?) {
+                                        isUserSeeking = true
+                                    }
+
+                                    override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                                        isUserSeeking = false
+                                        seekBar?.let {
+                                            currentMediaPlayer?.seekTo(it.progress)
+                                        }
+                                    }
+                                })
                             }
-
-                            holder.sbAudioProgress.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                                    if (fromUser && currentlyPlayingNoteId == note.id) {
-                                        currentMediaPlayer?.seekTo(progress)
-                                    }
-                                }
-
-                                override fun onStartTrackingTouch(seekBar: SeekBar?) {
-                                    isUserSeeking = true
-                                }
-
-                                override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                                    isUserSeeking = false
-                                    seekBar?.let {
-                                        currentMediaPlayer?.seekTo(it.progress)
-                                    }
-                                }
-                            })
                         } else {
                             if (currentlyPlayingHolder == holder) {
                                 currentlyPlayingHolder = null
@@ -455,7 +523,9 @@ class NotesAdapter(
                             holder.sbAudioProgress.visibility = View.GONE
                             holder.ivStopIcon.visibility = View.GONE
                             holder.ivStopIcon.setOnClickListener(null)
+                            holder.ivStopIcon.setOnLongClickListener(null)
                             holder.sbAudioProgress.setOnSeekBarChangeListener(null)
+                            holder.sbAudioProgress.setOnTouchListener(null)
                             if (isVoiceRecording(note)) {
                                 holder.ivFileIcon.setImageResource(R.drawable.ic_play)
                             } else {
@@ -467,14 +537,18 @@ class NotesAdapter(
                         holder.sbAudioProgress.visibility = View.GONE
                         holder.ivStopIcon.visibility = View.GONE
                         holder.ivStopIcon.setOnClickListener(null)
+                        holder.ivStopIcon.setOnLongClickListener(null)
                         holder.sbAudioProgress.setOnSeekBarChangeListener(null)
+                        holder.sbAudioProgress.setOnTouchListener(null)
                         holder.ivFileIcon.setImageResource(R.drawable.ic_video)
                     } else {
                         holder.tvFileName.visibility = View.VISIBLE
                         holder.sbAudioProgress.visibility = View.GONE
                         holder.ivStopIcon.visibility = View.GONE
                         holder.ivStopIcon.setOnClickListener(null)
+                        holder.ivStopIcon.setOnLongClickListener(null)
                         holder.sbAudioProgress.setOnSeekBarChangeListener(null)
+                        holder.sbAudioProgress.setOnTouchListener(null)
                         holder.ivFileIcon.setImageResource(R.drawable.ic_file_doc)
                     }
 
@@ -490,6 +564,7 @@ class NotesAdapter(
                     holder.ivNoteImage.visibility = View.GONE
                     holder.tvImageTitle.visibility = View.GONE
                     holder.tvImageTitle.setOnClickListener(null)
+                    holder.tvImageTitle.setOnLongClickListener(null)
                     holder.layoutFileAttachment.visibility = View.GONE
                     bindNoteContent(holder, note)
                 }
@@ -907,8 +982,6 @@ class NotesAdapter(
                     ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
                     isSelected = true
                     setHorizontallyScrolling(true)
-                    isFocusable = true
-                    isFocusableInTouchMode = true
                     maxWidth = textTvMaxWidth
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -918,12 +991,14 @@ class NotesAdapter(
                         bottomMargin = (6 * density).toInt()
                     }
                     if (!isSelectionMode) {
+                        isFocusable = true
+                        isFocusableInTouchMode = true
                         setOnClickListener {
                             onAddTitleClick?.invoke(note)
                         }
                     }
                 }
-                setupLinkify(titleTv, isLeft, context)
+                setupLinkify(titleTv, isLeft, context, note.id, isSelectionMode)
                 holder.layoutTasksContainer.addView(titleTv)
                 startIndex = 1
             } else {
@@ -943,6 +1018,19 @@ class NotesAdapter(
                     if (!isSelectionMode) {
                         setOnClickListener {
                             onAddTitleClick?.invoke(note)
+                        }
+                        setOnLongClickListener(null)
+                    } else {
+                        setOnClickListener {
+                            if (dimmedNoteId == null || dimmedNoteId == note.id) {
+                                toggleSelection(note.id)
+                            }
+                        }
+                        setOnLongClickListener {
+                            if (dimmedNoteId == null || dimmedNoteId == note.id) {
+                                toggleSelection(note.id)
+                            }
+                            true
                         }
                     }
                 }
@@ -988,9 +1076,20 @@ class NotesAdapter(
                             marginEnd = (4 * density).toInt()
                         }
                         if (isSelectionMode) {
-                            isClickable = false
-                            isFocusable = false
+                            setOnClickListener(null)
+                            setOnTouchListener { v, event ->
+                                if (event.action == android.view.MotionEvent.ACTION_UP) {
+                                    v.performClick()
+                                    if (dimmedNoteId == null || dimmedNoteId == note.id) {
+                                        toggleSelection(note.id)
+                                    }
+                                }
+                                true
+                            }
                         } else {
+                            setOnTouchListener(null)
+                            isClickable = true
+                            isFocusable = true
                             setOnClickListener {
                                 toggleTaskLine(note, lineIndex)
                             }
@@ -1018,7 +1117,7 @@ class NotesAdapter(
                             }
                         }
                     }
-                    setupLinkify(tv, isLeft, context)
+                    setupLinkify(tv, isLeft, context, note.id, isSelectionMode)
 
                     row.addView(cb)
                     row.addView(tv)
@@ -1031,7 +1130,7 @@ class NotesAdapter(
                         textSize = 15f
                         setLineSpacing(2 * density, 1f)
                         setTextColor(bubbleTextColor)
-                        maxWidth = textTvMaxWidth
+                        maxWidth = taskTvMaxWidth
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1040,7 +1139,7 @@ class NotesAdapter(
                             bottomMargin = (1 * density).toInt()
                         }
                     }
-                    setupLinkify(tv, isLeft, context)
+                    setupLinkify(tv, isLeft, context, note.id, isSelectionMode)
                     holder.layoutTasksContainer.addView(tv)
                 }
             }
@@ -1057,7 +1156,7 @@ class NotesAdapter(
                 cleanText = lineParts.joinToString("\n")
             }
             holder.tvContent.text = cleanText
-            setupLinkify(holder.tvContent, isLeft, context)
+            setupLinkify(holder.tvContent, isLeft, context, note.id, isSelectionMode)
         }
     }
 
@@ -1079,15 +1178,38 @@ class NotesAdapter(
         return line
     }
 
-    private fun setupLinkify(textView: TextView, isLeft: Boolean, context: Context) {
+    private fun setupLinkify(textView: TextView, isLeft: Boolean, context: Context, noteId: Long, isSelectionMode: Boolean = false) {
         Linkify.addLinks(textView, Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES or Linkify.PHONE_NUMBERS)
-        textView.movementMethod = LinkMovementMethod.getInstance()
         val linkColor = if (isLeft) {
             if (ThemeManager.isDark(context)) Color.parseColor("#80CBFF") else Color.parseColor("#0066CC")
         } else {
             Color.parseColor("#C2E7FF")
         }
         textView.setLinkTextColor(linkColor)
+
+        if (isSelectionMode) {
+            textView.movementMethod = null
+            textView.setTextIsSelectable(false)
+            textView.isFocusable = false
+            textView.isFocusableInTouchMode = false
+            textView.setOnClickListener {
+                if (dimmedNoteId == null || dimmedNoteId == noteId) {
+                    toggleSelection(noteId)
+                }
+            }
+            textView.setOnLongClickListener {
+                if (dimmedNoteId == null || dimmedNoteId == noteId) {
+                    toggleSelection(noteId)
+                }
+                true
+            }
+        } else {
+            textView.movementMethod = LinkMovementMethod.getInstance()
+            textView.setTextIsSelectable(true)
+            textView.isFocusable = true
+            textView.isFocusableInTouchMode = true
+            textView.setOnLongClickListener(null)
+        }
     }
 
     private fun toggleTaskLine(note: Note, lineIndex: Int) {
