@@ -19,6 +19,9 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import android.graphics.Paint
 import android.content.res.ColorStateList
+import android.graphics.Color
+import android.text.method.LinkMovementMethod
+import android.text.util.Linkify
 import com.avalibeyaz.notlar.R
 import com.avalibeyaz.notlar.model.Note
 import com.avalibeyaz.notlar.ui.ThemeManager
@@ -36,6 +39,7 @@ class NotesAdapter(
     private val onNoteLongClick: (Note) -> Unit,
     private val onTaskToggle: ((Note, String) -> Unit)? = null,
     private val onAddTitleClick: ((Note) -> Unit)? = null,
+    private val onRenameClick: ((Note) -> Unit)? = null,
     private val onDisplayLimitChanged: (() -> Unit)? = null
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
@@ -102,6 +106,7 @@ class NotesAdapter(
         val cbSelect: CheckBox = itemView.findViewById(R.id.cbSelect)
         val spaceSpacer: View = itemView.findViewById(R.id.spaceSpacer)
         val ivNoteImage: ImageView = itemView.findViewById(R.id.ivNoteImage)
+        val tvImageTitle: TextView = itemView.findViewById(R.id.tvImageTitle)
         val layoutFileAttachment: View = itemView.findViewById(R.id.layoutFileAttachment)
         val ivFileIcon: ImageView = itemView.findViewById(R.id.ivFileIcon)
         val ivStopIcon: ImageView = itemView.findViewById(R.id.ivStopIcon)
@@ -317,7 +322,7 @@ class NotesAdapter(
                 }
             }
 
-            holder.tvTimestamp.text = formatTimestamp(context, note.timestamp, note.fileSize, note.mediaUri, isAudio, note.type, note.fileName)
+            holder.tvTimestamp.text = formatTimestamp(context, note.timestamp, note.fileSize, note.mediaUri, isAudio, note.type, note.fileName, isVoiceRecording(note))
 
             val isLeft = alignmentMode == ALIGN_LEFT
             val bubbleTextColor = ThemeManager.themeColor(context, if (isLeft) R.attr.bubbleLeftText else R.attr.bubbleText)
@@ -332,6 +337,38 @@ class NotesAdapter(
                     holder.bubbleContainer.minimumWidth = 0
                     holder.ivNoteImage.visibility = View.VISIBLE
                     holder.layoutFileAttachment.visibility = View.GONE
+                    
+                    val imageName = note.fileName.takeIf { !it.isNullOrBlank() } ?: note.content
+                    if (imageName.isNotBlank()) {
+                        holder.tvImageTitle.visibility = View.VISIBLE
+                        holder.tvImageTitle.text = imageName
+                        holder.tvImageTitle.setTextColor(bubbleTextColor)
+                        holder.tvImageTitle.isSelected = true
+                        holder.tvImageTitle.setHorizontallyScrolling(true)
+                        holder.tvImageTitle.isFocusable = true
+                        holder.tvImageTitle.isFocusableInTouchMode = true
+                        val maxBubbleWidth = (context.resources.displayMetrics.widthPixels * 0.82f).toInt()
+                        val density = context.resources.displayMetrics.density
+                        val textTvMaxWidth = (maxBubbleWidth - (24 * density)).toInt()
+                        holder.tvImageTitle.maxWidth = textTvMaxWidth
+                        holder.tvImageTitle.layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply {
+                            bottomMargin = (4 * density).toInt()
+                        }
+                        if (isSelectionMode) {
+                            holder.tvImageTitle.setOnClickListener(null)
+                        } else {
+                            holder.tvImageTitle.setOnClickListener {
+                                onRenameClick?.invoke(note)
+                            }
+                        }
+                    } else {
+                        holder.tvImageTitle.visibility = View.GONE
+                        holder.tvImageTitle.setOnClickListener(null)
+                    }
+
                     note.mediaUri?.let { uriString ->
                         holder.ivNoteImage.load(uriString) {
                             crossfade(true)
@@ -348,8 +385,21 @@ class NotesAdapter(
                 Note.TYPE_FILE -> {
                     holder.bubbleContainer.minimumWidth = minWidthPx
                     holder.ivNoteImage.visibility = View.GONE
+                    holder.tvImageTitle.visibility = View.GONE
+                    holder.tvImageTitle.setOnClickListener(null)
                     holder.layoutFileAttachment.visibility = View.VISIBLE
-                    holder.tvFileName.text = note.fileName ?: note.content
+                    val displayName = if (isVoiceRecording(note)) {
+                        val rawName = note.fileName ?: note.content
+                        val lastDot = rawName.lastIndexOf('.')
+                        if (lastDot > 0 && (rawName.endsWith(".m4a", true) || rawName.endsWith(".mp3", true) || rawName.endsWith(".wav", true) || rawName.endsWith(".3gp", true) || rawName.endsWith(".aac", true) || rawName.endsWith(".ogg", true))) {
+                            rawName.substring(0, lastDot)
+                        } else {
+                            rawName
+                        }
+                    } else {
+                        note.fileName ?: note.content
+                    }
+                    holder.tvFileName.text = displayName
                     holder.tvFileName.isSelected = true
 
                     if (isAudio) {
@@ -406,7 +456,7 @@ class NotesAdapter(
                             holder.ivStopIcon.visibility = View.GONE
                             holder.ivStopIcon.setOnClickListener(null)
                             holder.sbAudioProgress.setOnSeekBarChangeListener(null)
-                            if (isAppVoiceRecording(note)) {
+                            if (isVoiceRecording(note)) {
                                 holder.ivFileIcon.setImageResource(R.drawable.ic_play)
                             } else {
                                 holder.ivFileIcon.setImageResource(R.drawable.ic_music)
@@ -438,6 +488,8 @@ class NotesAdapter(
                 else -> {
                     holder.bubbleContainer.minimumWidth = 0
                     holder.ivNoteImage.visibility = View.GONE
+                    holder.tvImageTitle.visibility = View.GONE
+                    holder.tvImageTitle.setOnClickListener(null)
                     holder.layoutFileAttachment.visibility = View.GONE
                     bindNoteContent(holder, note)
                 }
@@ -498,20 +550,29 @@ class NotesAdapter(
     }
 
     private fun isAudioNote(note: Note): Boolean {
+        if (isVoiceRecording(note)) return true
         val name = note.fileName?.lowercase() ?: ""
         val uriStr = note.mediaUri?.lowercase() ?: ""
         return (note.type == Note.TYPE_FILE) && (
                 name.endsWith(".m4a") || name.endsWith(".mp3") || name.endsWith(".wav") ||
                         name.endsWith(".ogg") || name.endsWith(".aac") || name.endsWith(".3gp") ||
-                        uriStr.endsWith(".m4a") || uriStr.endsWith(".mp3") || uriStr.endsWith(".wav")
+                        uriStr.endsWith(".m4a") || uriStr.endsWith(".mp3") || uriStr.endsWith(".wav") ||
+                        uriStr.endsWith(".ogg") || uriStr.endsWith(".aac") || uriStr.endsWith(".3gp")
                 )
     }
 
     private fun isAppVoiceRecording(note: Note): Boolean {
+        return isVoiceRecording(note)
+    }
+
+    private fun isVoiceRecording(note: Note): Boolean {
+        if (note.isVoiceRecording) return true
         val name = note.fileName?.lowercase() ?: ""
+        val uriStr = note.mediaUri?.lowercase() ?: ""
         return name.startsWith("voice note") ||
                name.startsWith("ses kaydı") ||
-               name.startsWith("voice_")
+               name.startsWith("voice_") ||
+               uriStr.contains("voice_")
     }
 
     private fun isVideoNote(note: Note): Boolean {
@@ -736,7 +797,7 @@ class NotesAdapter(
         return notes.filter { selectedNoteIds.contains(it.id) }
     }
 
-    private fun formatTimestamp(context: Context, timestamp: Long, fileSize: Long? = null, mediaUri: String? = null, isAudio: Boolean = false, noteType: String? = null, fileName: String? = null): String {
+    private fun formatTimestamp(context: Context, timestamp: Long, fileSize: Long? = null, mediaUri: String? = null, isAudio: Boolean = false, noteType: String? = null, fileName: String? = null, isVoice: Boolean = false): String {
         val date = Date(timestamp)
         val dateFormat = SimpleDateFormat("d MMMM yyyy", Locale.getDefault())
         val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
@@ -746,11 +807,17 @@ class NotesAdapter(
         val parts = mutableListOf<String>()
 
         if (isAudio) {
+            if (!isVoice) {
+                val ext = getFileExtension(fileName) ?: getFileExtensionFromUri(mediaUri)
+                if (!ext.isNullOrBlank()) {
+                    parts.add(ext)
+                }
+            }
             val durationMs = getAudioDuration(context, mediaUri)
             if (durationMs > 0) {
                 parts.add(formatDuration(durationMs))
             }
-        } else if (noteType == Note.TYPE_FILE) {
+        } else if (noteType == Note.TYPE_FILE || noteType == Note.TYPE_IMAGE) {
             val ext = getFileExtension(fileName)
             if (!ext.isNullOrBlank()) {
                 parts.add(ext)
@@ -763,6 +830,18 @@ class NotesAdapter(
 
         parts.add(timeStr)
         return parts.joinToString(" • ")
+    }
+
+    private fun getFileExtensionFromUri(mediaUri: String?): String? {
+        if (mediaUri.isNullOrBlank()) return null
+        val lastDot = mediaUri.lastIndexOf('.')
+        if (lastDot in 0 until mediaUri.length - 1) {
+            val ext = mediaUri.substring(lastDot + 1).lowercase(Locale.getDefault())
+            if (ext.length <= 4 && ext.all { it.isLetterOrDigit() }) {
+                return ext.uppercase(Locale.getDefault())
+            }
+        }
+        return null
     }
 
     private fun getFileExtension(fileName: String?): String? {
@@ -823,6 +902,13 @@ class NotesAdapter(
                     setTypeface(null, android.graphics.Typeface.BOLD)
                     setLineSpacing(2 * density, 1f)
                     setTextColor(bubbleTextColor)
+                    maxLines = 1
+                    isSingleLine = true
+                    ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
+                    isSelected = true
+                    setHorizontallyScrolling(true)
+                    isFocusable = true
+                    isFocusableInTouchMode = true
                     maxWidth = textTvMaxWidth
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -837,6 +923,7 @@ class NotesAdapter(
                         }
                     }
                 }
+                setupLinkify(titleTv, isLeft, context)
                 holder.layoutTasksContainer.addView(titleTv)
                 startIndex = 1
             } else {
@@ -931,6 +1018,7 @@ class NotesAdapter(
                             }
                         }
                     }
+                    setupLinkify(tv, isLeft, context)
 
                     row.addView(cb)
                     row.addView(tv)
@@ -952,6 +1040,7 @@ class NotesAdapter(
                             bottomMargin = (1 * density).toInt()
                         }
                     }
+                    setupLinkify(tv, isLeft, context)
                     holder.layoutTasksContainer.addView(tv)
                 }
             }
@@ -968,6 +1057,7 @@ class NotesAdapter(
                 cleanText = lineParts.joinToString("\n")
             }
             holder.tvContent.text = cleanText
+            setupLinkify(holder.tvContent, isLeft, context)
         }
     }
 
@@ -987,6 +1077,17 @@ class NotesAdapter(
             return line.substring(4)
         }
         return line
+    }
+
+    private fun setupLinkify(textView: TextView, isLeft: Boolean, context: Context) {
+        Linkify.addLinks(textView, Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES or Linkify.PHONE_NUMBERS)
+        textView.movementMethod = LinkMovementMethod.getInstance()
+        val linkColor = if (isLeft) {
+            if (ThemeManager.isDark(context)) Color.parseColor("#80CBFF") else Color.parseColor("#0066CC")
+        } else {
+            Color.parseColor("#C2E7FF")
+        }
+        textView.setLinkTextColor(linkColor)
     }
 
     private fun toggleTaskLine(note: Note, lineIndex: Int) {

@@ -601,7 +601,8 @@ class MainActivity : AppCompatActivity() {
                     type = Note.TYPE_FILE,
                     mediaUri = internalUriString,
                     fileName = fileName,
-                    fileSize = fileSize
+                    fileSize = fileSize,
+                    isVoiceRecording = true
                 )
                 val id = dbHelper.insertNote(newNote)
                 if (id != -1L) {
@@ -659,19 +660,23 @@ class MainActivity : AppCompatActivity() {
         return when (item.itemId) {
             R.id.action_edit_selected -> {
                 val selectedNotes = notesAdapter.getSelectedNotes()
-                if (selectedNotes.size == 1 && selectedNotes[0].type == Note.TYPE_TEXT) {
+                if (selectedNotes.size == 1) {
                     val note = selectedNotes[0]
-                    editingNoteId = note.id
-                    updateBackPressState()
-                    notesAdapter.dimmedNoteId = note.id
-                    notesAdapter.notifyDataSetChanged()
-                    viewDimOverlay.visibility = View.VISIBLE
-                    btnCancelEdit.visibility = View.VISIBLE
-                    etNoteInput.setText(note.content)
-                    etNoteInput.setSelection(note.content.length)
-                    etNoteInput.requestFocus()
-                    val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-                    imm.showSoftInput(etNoteInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                    if (note.type == Note.TYPE_TEXT) {
+                        editingNoteId = note.id
+                        updateBackPressState()
+                        notesAdapter.dimmedNoteId = note.id
+                        notesAdapter.notifyDataSetChanged()
+                        viewDimOverlay.visibility = View.VISIBLE
+                        btnCancelEdit.visibility = View.VISIBLE
+                        etNoteInput.setText(note.content)
+                        etNoteInput.setSelection(note.content.length)
+                        etNoteInput.requestFocus()
+                        val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                        imm.showSoftInput(etNoteInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                    } else if (note.type == Note.TYPE_FILE || note.type == Note.TYPE_IMAGE) {
+                        showRenameFileDialog(note)
+                    }
                 }
                 notesAdapter.exitSelectionMode()
                 true
@@ -1153,17 +1158,27 @@ class MainActivity : AppCompatActivity() {
                         val mediaUriIndex = cursor.getColumnIndexOrThrow("media_uri")
                         val fileNameIndex = cursor.getColumnIndexOrThrow("file_name")
                         val fileSizeIndex = cursor.getColumnIndexOrThrow("file_size")
+                        val isVoiceRecordingIndex = cursor.getColumnIndex("is_voice_recording")
 
                         do {
                             val typeStr = cursor.getString(typeIndex) ?: Note.TYPE_TEXT
                             val fileSizeVal = if (!cursor.isNull(fileSizeIndex)) cursor.getLong(fileSizeIndex) else null
+                            val fName = cursor.getString(fileNameIndex)?.lowercase() ?: ""
+                            val mUri = cursor.getString(mediaUriIndex)?.lowercase() ?: ""
+                            val isVoiceVal = if (isVoiceRecordingIndex != -1 && !cursor.isNull(isVoiceRecordingIndex)) {
+                                cursor.getInt(isVoiceRecordingIndex) == 1
+                            } else {
+                                fName.startsWith("voice note") || fName.startsWith("ses kaydı") || fName.startsWith("voice_") || mUri.contains("voice_")
+                            }
+
                             val note = Note(
                                 content = cursor.getString(contentIndex),
                                 timestamp = cursor.getLong(timestampIndex),
                                 type = typeStr,
                                 mediaUri = cursor.getString(mediaUriIndex),
                                 fileName = cursor.getString(fileNameIndex),
-                                fileSize = fileSizeVal
+                                fileSize = fileSizeVal,
+                                isVoiceRecording = isVoiceVal
                             )
                             dbHelper.insertNote(note)
                         } while (cursor.moveToNext())
@@ -1325,6 +1340,9 @@ class MainActivity : AppCompatActivity() {
             onAddTitleClick = { note ->
                 showAddTitleDialog(note)
             },
+            onRenameClick = { note ->
+                showRenameFileDialog(note)
+            },
             onDisplayLimitChanged = {
                 updateSwipeRefreshState()
             }
@@ -1459,7 +1477,7 @@ class MainActivity : AppCompatActivity() {
             deleteSelectedItem?.isVisible = selectedCount > 0
             copySelectedItem?.isVisible = selectedCount > 0 && allText
             forwardSelectedItem?.isVisible = selectedCount > 0 && allShareable
-            editSelectedItem?.isVisible = (selectedCount == 1 && allText)
+            editSelectedItem?.isVisible = (selectedCount == 1)
 
             deleteSelectedItem?.let {
                 it.title = getString(R.string.delete)
@@ -1615,16 +1633,12 @@ class MainActivity : AppCompatActivity() {
 
             var effectiveType = requestedType
             if (effectiveType == Note.TYPE_IMAGE) {
-                val previewableMimeTypes = listOf(
-                    "image/jpeg",
-                    "image/jpg",
-                    "image/png",
-                    "image/webp",
-                    "image/gif",
-                    "image/bmp"
-                )
-                if (mimeType.isNotBlank() && !previewableMimeTypes.contains(mimeType.lowercase())) {
+                if (mimeType.isNotBlank() && !isImageFile(fileName, mimeType)) {
                     effectiveType = Note.TYPE_FILE
+                }
+            } else if (effectiveType == Note.TYPE_FILE) {
+                if (isImageFile(fileName, mimeType)) {
+                    effectiveType = Note.TYPE_IMAGE
                 }
             }
 
@@ -1898,7 +1912,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.add_title))
+            .setTitle(if (currentTitle != null) getString(R.string.edit_title) else getString(R.string.add_title))
             .setView(input)
             .setPositiveButton(getString(R.string.save_button)) { d, _ ->
                 saveTitle(d)
@@ -1913,6 +1927,110 @@ class MainActivity : AppCompatActivity() {
                 (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
             ) {
                 saveTitle(dialog)
+                true
+            } else {
+                false
+            }
+        }
+
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        dialog.show()
+
+        input.requestFocus()
+        input.post {
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+        }
+    }
+
+    private fun isAppVoiceRecording(note: Note): Boolean {
+        if (note.isVoiceRecording) return true
+        val name = note.fileName?.lowercase() ?: ""
+        val uriStr = note.mediaUri?.lowercase() ?: ""
+        return name.startsWith("voice note") ||
+               name.startsWith("ses kaydı") ||
+               name.startsWith("voice_") ||
+               uriStr.contains("voice_")
+    }
+
+    private fun showRenameFileDialog(note: Note) {
+        val rawName = note.fileName ?: note.content
+        val isVoice = isAppVoiceRecording(note)
+        val displayName = if (isVoice) {
+            val lastDot = rawName.lastIndexOf('.')
+            if (lastDot > 0 && (rawName.endsWith(".m4a", true) || rawName.endsWith(".mp3", true) || rawName.endsWith(".wav", true) || rawName.endsWith(".3gp", true) || rawName.endsWith(".aac", true) || rawName.endsWith(".ogg", true))) {
+                rawName.substring(0, lastDot)
+            } else {
+                rawName
+            }
+        } else {
+            rawName
+        }
+
+        val input = EditText(this).apply {
+            hint = getString(R.string.file_name_hint)
+            isSingleLine = true
+            maxLines = 1
+            inputType = InputType.TYPE_CLASS_TEXT
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            setText(displayName)
+            val lastDot = displayName.lastIndexOf('.')
+            if (lastDot > 0) {
+                setSelection(0, lastDot)
+            } else {
+                setSelection(0, displayName.length)
+            }
+            val px = (16 * resources.displayMetrics.density).toInt()
+            setPadding(px, px, px, px)
+        }
+        styleDialogInput(input)
+
+        fun saveRename(dialog: DialogInterface) {
+            var newName = input.text.toString().trim()
+            if (newName.isBlank()) {
+                return
+            }
+            if (!isVoice) {
+                val lastDotInRaw = rawName.lastIndexOf('.')
+                if (lastDotInRaw > 0 && lastDotInRaw < rawName.length - 1) {
+                    val origExt = rawName.substring(lastDotInRaw + 1)
+                    if (!newName.endsWith(".$origExt", ignoreCase = true)) {
+                        val lastDotInNew = newName.lastIndexOf('.')
+                        if (lastDotInNew == -1) {
+                            newName = "$newName.$origExt"
+                        }
+                    }
+                }
+            }
+            if (newName != rawName) {
+                val newContent = if (note.content.isBlank() || note.content == note.fileName) {
+                    newName
+                } else {
+                    note.content
+                }
+                val newTimestamp = System.currentTimeMillis()
+                dbHelper.updateNoteFileName(note.id, newName, newContent, newTimestamp)
+                loadNotes()
+            }
+            dialog.dismiss()
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.rename_file_title))
+            .setView(input)
+            .setPositiveButton(getString(R.string.save_button)) { d, _ ->
+                saveRename(d)
+            }
+            .setNegativeButton(getString(R.string.cancel)) { d, _ ->
+                d.dismiss()
+            }
+            .create()
+
+        input.setOnEditorActionListener { _, actionId, event ->
+            if (actionId == EditorInfo.IME_ACTION_DONE ||
+                (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            ) {
+                saveRename(dialog)
                 true
             } else {
                 false
@@ -2228,10 +2346,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun processAndSaveSharedUri(uri: Uri, timestamp: Long): Boolean {
-        val fileName = getFileNameFromUri(uri) ?: "shared_${System.currentTimeMillis()}"
-        val mimeType = contentResolver.getType(uri) ?: ""
-
+    private fun isImageFile(fileName: String?, mimeType: String): Boolean {
         val previewableMimeTypes = listOf(
             "image/jpeg",
             "image/jpg",
@@ -2240,18 +2355,32 @@ class MainActivity : AppCompatActivity() {
             "image/gif",
             "image/bmp"
         )
+        if (mimeType.isNotBlank() && (previewableMimeTypes.contains(mimeType.lowercase()) || mimeType.startsWith("image/"))) {
+            return true
+        }
+        if (fileName != null) {
+            val lower = fileName.lowercase()
+            if (lower.endsWith(".jpg") ||
+                lower.endsWith(".jpeg") ||
+                lower.endsWith(".png") ||
+                lower.endsWith(".webp") ||
+                lower.endsWith(".gif") ||
+                lower.endsWith(".bmp")
+            ) {
+                return true
+            }
+        }
+        return false
+    }
 
-        var effectiveType = Note.TYPE_FILE
-        if (mimeType.isNotBlank() && previewableMimeTypes.contains(mimeType.lowercase())) {
-            effectiveType = Note.TYPE_IMAGE
-        } else if (fileName.endsWith(".jpg", true) ||
-            fileName.endsWith(".jpeg", true) ||
-            fileName.endsWith(".png", true) ||
-            fileName.endsWith(".webp", true) ||
-            fileName.endsWith(".gif", true) ||
-            fileName.endsWith(".bmp", true)
-        ) {
-            effectiveType = Note.TYPE_IMAGE
+    private fun processAndSaveSharedUri(uri: Uri, timestamp: Long): Boolean {
+        val fileName = getFileNameFromUri(uri) ?: "shared_${System.currentTimeMillis()}"
+        val mimeType = contentResolver.getType(uri) ?: ""
+
+        val effectiveType = if (isImageFile(fileName, mimeType)) {
+            Note.TYPE_IMAGE
+        } else {
+            Note.TYPE_FILE
         }
 
         val copyResult = copyUriToInternalStorage(uri, fileName)

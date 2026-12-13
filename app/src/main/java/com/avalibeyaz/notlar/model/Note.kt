@@ -7,7 +7,8 @@ data class Note(
     val type: String = TYPE_TEXT,
     val mediaUri: String? = null,
     val fileName: String? = null,
-    val fileSize: Long? = null
+    val fileSize: Long? = null,
+    val isVoiceRecording: Boolean = false
 ) {
     companion object {
         const val TYPE_TEXT = "TEXT"

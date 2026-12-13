@@ -85,5 +85,8 @@
     <string name="date_yesterday">Dün</string>
     <string name="older_notes">Daha eski notlar</string>
     <string name="add_title">Başlık ekle</string>
+    <string name="edit_title">Başlığı düzenle</string>
     <string name="title_hint">Başlık</string>
+    <string name="rename_file_title">Yeniden adlandır</string>
+    <string name="file_name_hint">Ad</string>
 </resources>

@@ -11,7 +11,7 @@ class NotesDatabaseHelper(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "notlar.db"
-        private const val DATABASE_VERSION = 3
+        private const val DATABASE_VERSION = 4
 
         private const val TABLE_NOTES = "notes"
         private const val COLUMN_ID = "id"
@@ -21,6 +21,7 @@ class NotesDatabaseHelper(context: Context) :
         private const val COLUMN_MEDIA_URI = "media_uri"
         private const val COLUMN_FILE_NAME = "file_name"
         private const val COLUMN_FILE_SIZE = "file_size"
+        private const val COLUMN_IS_VOICE_RECORDING = "is_voice_recording"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -31,7 +32,8 @@ class NotesDatabaseHelper(context: Context) :
                 + COLUMN_TYPE + " TEXT DEFAULT '${Note.TYPE_TEXT}', "
                 + COLUMN_MEDIA_URI + " TEXT, "
                 + COLUMN_FILE_NAME + " TEXT, "
-                + COLUMN_FILE_SIZE + " INTEGER" + ")")
+                + COLUMN_FILE_SIZE + " INTEGER, "
+                + COLUMN_IS_VOICE_RECORDING + " INTEGER DEFAULT 0" + ")")
         db.execSQL(createTable)
     }
 
@@ -44,6 +46,10 @@ class NotesDatabaseHelper(context: Context) :
         if (oldVersion < 3) {
             db.execSQL("ALTER TABLE $TABLE_NOTES ADD COLUMN $COLUMN_FILE_SIZE INTEGER")
         }
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE $TABLE_NOTES ADD COLUMN $COLUMN_IS_VOICE_RECORDING INTEGER DEFAULT 0")
+            db.execSQL("UPDATE $TABLE_NOTES SET $COLUMN_IS_VOICE_RECORDING = 1 WHERE $COLUMN_FILE_NAME LIKE 'voice note%' OR $COLUMN_FILE_NAME LIKE 'ses kaydı%' OR $COLUMN_FILE_NAME LIKE 'voice_%' OR $COLUMN_MEDIA_URI LIKE '%voice_%'")
+        }
     }
 
     fun insertNote(note: Note): Long {
@@ -55,6 +61,7 @@ class NotesDatabaseHelper(context: Context) :
             put(COLUMN_MEDIA_URI, note.mediaUri)
             put(COLUMN_FILE_NAME, note.fileName)
             put(COLUMN_FILE_SIZE, note.fileSize)
+            put(COLUMN_IS_VOICE_RECORDING, if (note.isVoiceRecording) 1 else 0)
         }
         val id = db.insert(TABLE_NOTES, null, values)
         db.close()
@@ -64,6 +71,18 @@ class NotesDatabaseHelper(context: Context) :
     fun updateNote(id: Long, newContent: String, newTimestamp: Long): Boolean {
         val db = this.writableDatabase
         val values = ContentValues().apply {
+            put(COLUMN_CONTENT, newContent)
+            put(COLUMN_TIMESTAMP, newTimestamp)
+        }
+        val result = db.update(TABLE_NOTES, values, "$COLUMN_ID=?", arrayOf(id.toString()))
+        db.close()
+        return result > 0
+    }
+
+    fun updateNoteFileName(id: Long, newFileName: String, newContent: String, newTimestamp: Long): Boolean {
+        val db = this.writableDatabase
+        val values = ContentValues().apply {
+            put(COLUMN_FILE_NAME, newFileName)
             put(COLUMN_CONTENT, newContent)
             put(COLUMN_TIMESTAMP, newTimestamp)
         }
@@ -86,10 +105,19 @@ class NotesDatabaseHelper(context: Context) :
             val mediaUriIndex = cursor.getColumnIndexOrThrow(COLUMN_MEDIA_URI)
             val fileNameIndex = cursor.getColumnIndexOrThrow(COLUMN_FILE_NAME)
             val fileSizeIndex = cursor.getColumnIndexOrThrow(COLUMN_FILE_SIZE)
+            val isVoiceIndex = cursor.getColumnIndex(COLUMN_IS_VOICE_RECORDING)
 
             do {
                 val typeStr = cursor.getString(typeIndex) ?: Note.TYPE_TEXT
                 val fileSizeVal = if (!cursor.isNull(fileSizeIndex)) cursor.getLong(fileSizeIndex) else null
+                val fName = cursor.getString(fileNameIndex)?.lowercase() ?: ""
+                val mUri = cursor.getString(mediaUriIndex)?.lowercase() ?: ""
+                val isVoiceVal = if (isVoiceIndex != -1 && !cursor.isNull(isVoiceIndex)) {
+                    cursor.getInt(isVoiceIndex) == 1
+                } else {
+                    fName.startsWith("voice note") || fName.startsWith("ses kaydı") || fName.startsWith("voice_") || mUri.contains("voice_")
+                }
+
                 val note = Note(
                     id = cursor.getLong(idIndex),
                     content = cursor.getString(contentIndex),
@@ -97,7 +125,8 @@ class NotesDatabaseHelper(context: Context) :
                     type = typeStr,
                     mediaUri = cursor.getString(mediaUriIndex),
                     fileName = cursor.getString(fileNameIndex),
-                    fileSize = fileSizeVal
+                    fileSize = fileSizeVal,
+                    isVoiceRecording = isVoiceVal
                 )
                 notesList.add(note)
             } while (cursor.moveToNext())
