@@ -541,13 +541,12 @@ class NotesAdapter(
                 holder.cbSelect.setOnClickListener(null)
             }
 
-            val clickListener = View.OnClickListener { v ->
-                val id = v.tag as? Long ?: note.id
-                if (dimmedNoteId != null && dimmedNoteId != id) {
+            val clickListener = View.OnClickListener { _ ->
+                if (dimmedNoteId != null && dimmedNoteId != note.id) {
                     return@OnClickListener
                 }
                 if (isSelectionMode) {
-                    toggleSelection(id)
+                    toggleSelection(note.id)
                 } else if (isAudio) {
                     toggleAudioPlayback(context, note)
                 } else if (note.type == Note.TYPE_IMAGE || note.type == Note.TYPE_FILE) {
@@ -555,15 +554,10 @@ class NotesAdapter(
                 }
             }
 
-            holder.bubbleContainer.tag = note.id
             holder.bubbleContainer.setOnClickListener(clickListener)
-            holder.itemView.tag = note.id
             holder.itemView.setOnClickListener(clickListener)
-            holder.tvFileName.tag = note.id
             holder.tvFileName.setOnClickListener(clickListener)
-            holder.ivFileIcon.tag = note.id
             holder.ivFileIcon.setOnClickListener(clickListener)
-            holder.ivNoteImage.tag = note.id
             holder.ivNoteImage.setOnClickListener(clickListener)
 
             val longClickListener = View.OnLongClickListener {
