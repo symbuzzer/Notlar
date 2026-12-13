@@ -353,11 +353,27 @@ class NotesAdapter(
                         ).apply {
                             bottomMargin = (4 * density).toInt()
                         }
+                        if (isSelectionMode) {
+                            holder.tvImageTitle.tag = note.id
+                            holder.tvImageTitle.setOnClickListener { v ->
+                                val id = v.tag as? Long ?: note.id
+                                toggleSelection(id)
+                            }
+                            holder.tvImageTitle.setOnLongClickListener {
+                                toggleSelection(note.id)
+                                true
+                            }
+                        } else {
+                            holder.tvImageTitle.setOnClickListener {
+                                onRenameClick?.invoke(note)
+                            }
+                            holder.tvImageTitle.setOnLongClickListener(null)
+                        }
                     } else {
                         holder.tvImageTitle.visibility = View.GONE
+                        holder.tvImageTitle.setOnClickListener(null)
+                        holder.tvImageTitle.setOnLongClickListener(null)
                     }
-                    holder.tvImageTitle.setOnClickListener(null)
-                    holder.tvImageTitle.setOnLongClickListener(null)
 
                     note.mediaUri?.let { uriString ->
                         holder.ivNoteImage.load(uriString) {
@@ -549,8 +565,6 @@ class NotesAdapter(
             holder.ivFileIcon.setOnClickListener(clickListener)
             holder.ivNoteImage.tag = note.id
             holder.ivNoteImage.setOnClickListener(clickListener)
-            holder.tvImageTitle.tag = note.id
-            holder.tvImageTitle.setOnClickListener(clickListener)
 
             val longClickListener = View.OnLongClickListener {
                 if (dimmedNoteId != null) {
