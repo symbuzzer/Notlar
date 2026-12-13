@@ -253,8 +253,6 @@ class NotesAdapter(
             val context = holder.itemView.context
             val isAudio = isAudioNote(note)
             val isVideo = isVideoNote(note)
-            val isTask = isTaskNote(note)
-            val isTextOnly = note.type == Note.TYPE_TEXT && !isTask
 
             if (dimmedNoteId != null) {
                 if (dimmedNoteId == note.id) {
@@ -345,8 +343,6 @@ class NotesAdapter(
                         holder.tvImageTitle.setTextColor(bubbleTextColor)
                         holder.tvImageTitle.isSelected = true
                         holder.tvImageTitle.setHorizontallyScrolling(true)
-                        holder.tvImageTitle.isFocusable = true
-                        holder.tvImageTitle.isFocusableInTouchMode = true
                         val maxBubbleWidth = (context.resources.displayMetrics.widthPixels * 0.82f).toInt()
                         val density = context.resources.displayMetrics.density
                         val textTvMaxWidth = (maxBubbleWidth - (24 * density)).toInt()
@@ -357,46 +353,19 @@ class NotesAdapter(
                         ).apply {
                             bottomMargin = (4 * density).toInt()
                         }
-                        if (isSelectionMode) {
-                            holder.tvImageTitle.setOnClickListener {
-                                if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
-                            }
-                            holder.tvImageTitle.setOnLongClickListener {
-                                if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
-                                true
-                            }
-                        } else {
-                            holder.tvImageTitle.setOnLongClickListener(null)
-                            holder.tvImageTitle.isFocusable = true
-                            holder.tvImageTitle.isFocusableInTouchMode = true
-                            holder.tvImageTitle.setOnClickListener {
-                                onRenameClick?.invoke(note)
-                            }
-                        }
                     } else {
                         holder.tvImageTitle.visibility = View.GONE
-                        holder.tvImageTitle.setOnClickListener(null)
-                        holder.tvImageTitle.setOnLongClickListener(null)
                     }
+                    holder.tvImageTitle.setOnClickListener(null)
+                    holder.tvImageTitle.setOnLongClickListener(null)
 
                     note.mediaUri?.let { uriString ->
                         holder.ivNoteImage.load(uriString) {
                             crossfade(true)
                         }
                     }
-
-                    if (isSelectionMode) {
-                        holder.ivNoteImage.setOnClickListener {
-                            if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
-                        }
-                        holder.ivNoteImage.setOnLongClickListener {
-                            if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
-                            true
-                        }
-                    } else {
-                        holder.ivNoteImage.setOnClickListener(null)
-                        holder.ivNoteImage.setOnLongClickListener(null)
-                    }
+                    holder.ivNoteImage.setOnClickListener(null)
+                    holder.ivNoteImage.setOnLongClickListener(null)
 
                     if (note.content.isNotBlank() && note.content != note.fileName) {
                         bindNoteContent(holder, note)
@@ -426,29 +395,10 @@ class NotesAdapter(
                     holder.tvFileName.text = displayName
                     holder.tvFileName.isSelected = true
 
-                    if (isSelectionMode) {
-                        holder.tvFileName.setOnClickListener {
-                            if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
-                        }
-                        holder.tvFileName.setOnLongClickListener {
-                            if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
-                            true
-                        }
-                        holder.ivFileIcon.setOnClickListener {
-                            if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
-                        }
-                        holder.ivFileIcon.setOnLongClickListener {
-                            if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
-                            true
-                        }
-                    } else {
-                        holder.tvFileName.setOnClickListener(null)
-                        holder.tvFileName.setOnLongClickListener(null)
-                        holder.ivFileIcon.setOnClickListener(null)
-                        holder.ivFileIcon.setOnLongClickListener(null)
-                        holder.tvFileName.isFocusable = true
-                        holder.tvFileName.isFocusableInTouchMode = true
-                    }
+                    holder.tvFileName.setOnClickListener(null)
+                    holder.tvFileName.setOnLongClickListener(null)
+                    holder.ivFileIcon.setOnClickListener(null)
+                    holder.ivFileIcon.setOnLongClickListener(null)
 
                     if (isAudio) {
                         if (currentlyPlayingNoteId == note.id && currentMediaPlayer != null) {
@@ -456,27 +406,17 @@ class NotesAdapter(
                             holder.tvFileName.visibility = View.GONE
                             holder.sbAudioProgress.visibility = View.VISIBLE
                             holder.ivStopIcon.visibility = View.VISIBLE
+                            
+                            holder.ivStopIcon.setOnClickListener(null)
+                            holder.ivStopIcon.setOnLongClickListener(null)
+                            holder.sbAudioProgress.setOnTouchListener(null)
+                            
                             if (isSelectionMode) {
-                                holder.ivStopIcon.setOnClickListener {
-                                    if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
-                                }
-                                holder.ivStopIcon.setOnLongClickListener {
-                                    if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
-                                    true
-                                }
-                                holder.sbAudioProgress.setOnTouchListener { v, event ->
-                                    if (event.action == android.view.MotionEvent.ACTION_UP) {
-                                        v.performClick()
-                                        if (dimmedNoteId == null || dimmedNoteId == note.id) toggleSelection(note.id)
-                                    }
-                                    true
-                                }
+                                // Selection handled by bubbleContainer
                             } else {
-                                holder.ivStopIcon.setOnLongClickListener(null)
                                 holder.ivStopIcon.setOnClickListener {
                                     stopAudioPlayback()
                                 }
-                                holder.sbAudioProgress.setOnTouchListener(null)
                                 holder.sbAudioProgress.isEnabled = true
                                 val player = currentMediaPlayer!!
                                 val duration = try { player.duration } catch (_: Exception) { 0 }
@@ -579,33 +519,38 @@ class NotesAdapter(
                         toggleSelection(note.id)
                     }
                 }
-                holder.itemView.setOnClickListener {
-                    if (dimmedNoteId == null || dimmedNoteId == note.id) {
-                        toggleSelection(note.id)
-                    }
-                }
             } else {
                 holder.cbSelect.visibility = View.GONE
                 holder.cbSelect.isChecked = false
                 holder.cbSelect.setOnClickListener(null)
-                holder.itemView.setOnClickListener(null)
             }
 
-            holder.bubbleContainer.setOnClickListener {
-                if (dimmedNoteId != null && dimmedNoteId != note.id) {
-                    return@setOnClickListener
+            val clickListener = View.OnClickListener { v ->
+                val id = v.tag as? Long ?: note.id
+                if (dimmedNoteId != null && dimmedNoteId != id) {
+                    return@OnClickListener
                 }
                 if (isSelectionMode) {
-                    toggleSelection(note.id)
+                    toggleSelection(id)
                 } else if (isAudio) {
                     toggleAudioPlayback(context, note)
                 } else if (note.type == Note.TYPE_IMAGE || note.type == Note.TYPE_FILE) {
                     onMediaClick(note)
                 }
             }
-            if (!isSelectionMode && isTextOnly) {
-                holder.bubbleContainer.setOnClickListener(null)
-            }
+
+            holder.bubbleContainer.tag = note.id
+            holder.bubbleContainer.setOnClickListener(clickListener)
+            holder.itemView.tag = note.id
+            holder.itemView.setOnClickListener(clickListener)
+            holder.tvFileName.tag = note.id
+            holder.tvFileName.setOnClickListener(clickListener)
+            holder.ivFileIcon.tag = note.id
+            holder.ivFileIcon.setOnClickListener(clickListener)
+            holder.ivNoteImage.tag = note.id
+            holder.ivNoteImage.setOnClickListener(clickListener)
+            holder.tvImageTitle.tag = note.id
+            holder.tvImageTitle.setOnClickListener(clickListener)
 
             val longClickListener = View.OnLongClickListener {
                 if (dimmedNoteId != null) {
