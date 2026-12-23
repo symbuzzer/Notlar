@@ -20,8 +20,12 @@ import coil.load
 import android.graphics.Paint
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.text.Spannable
 import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
+import android.text.style.URLSpan
 import android.text.util.Linkify
+import android.view.MotionEvent
 import com.avalibeyaz.notlar.R
 import com.avalibeyaz.notlar.model.Note
 import com.avalibeyaz.notlar.ui.ThemeManager
@@ -1087,13 +1091,10 @@ class NotesAdapter(
                             LinearLayout.LayoutParams.WRAP_CONTENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
                         )
-                        if (!isSelectionMode) {
-                            setOnClickListener {
-                                cb.performClick()
-                            }
-                        }
                     }
-                    setupLinkify(tv, isLeft, context, note.id, isSelectionMode)
+                    setupTaskLinkify(tv, isLeft, context, note.id, isSelectionMode) {
+                        cb.performClick()
+                    }
 
                     row.addView(cb)
                     row.addView(tv)
@@ -1186,6 +1187,67 @@ class NotesAdapter(
             textView.isFocusableInTouchMode = true
             textView.setOnLongClickListener(null)
         }
+    }
+
+    private fun setupTaskLinkify(textView: TextView, isLeft: Boolean, context: Context, noteId: Long, isSelectionMode: Boolean, onTaskClick: () -> Unit) {
+        if (isSelectionMode) {
+            setupLinkify(textView, isLeft, context, noteId, isSelectionMode)
+            textView.setOnClickListener {
+                if (dimmedNoteId == null || dimmedNoteId == noteId) {
+                    toggleSelection(noteId)
+                }
+            }
+            textView.setOnLongClickListener {
+                if (dimmedNoteId == null || dimmedNoteId == noteId) {
+                    toggleSelection(noteId)
+                }
+                true
+            }
+            return
+        }
+
+        Linkify.addLinks(textView, Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES or Linkify.PHONE_NUMBERS)
+        val linkColor = if (isLeft) {
+            if (ThemeManager.isDark(context)) Color.parseColor("#80CBFF") else Color.parseColor("#0066CC")
+        } else {
+            Color.parseColor("#C2E7FF")
+        }
+        textView.setLinkTextColor(linkColor)
+        textView.movementMethod = null
+        textView.setTextIsSelectable(false)
+
+        textView.setOnTouchListener { v, event ->
+            val tv = v as TextView
+            val text = tv.text
+            if (event.action == MotionEvent.ACTION_UP) {
+                var linkClicked = false
+                if (text is Spannable) {
+                    val x = event.x.toInt() - tv.totalPaddingLeft + tv.scrollX
+                    val y = event.y.toInt() - tv.totalPaddingTop + tv.scrollY
+                    val layout = tv.layout
+                    if (layout != null) {
+                        try {
+                            val line = layout.getLineForVertical(y)
+                            val off = layout.getOffsetForHorizontal(line, x.toFloat())
+                            val spans = text.getSpans(off, off, ClickableSpan::class.java)
+                            if (spans.isNotEmpty()) {
+                                spans[0].onClick(tv)
+                                linkClicked = true
+                            }
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
+                    }
+                }
+                if (!linkClicked) {
+                    onTaskClick()
+                }
+                return@setOnTouchListener true
+            }
+            true
+        }
+        textView.isFocusable = true
+        textView.isFocusableInTouchMode = true
     }
 
     private fun toggleTaskLine(note: Note, lineIndex: Int) {
