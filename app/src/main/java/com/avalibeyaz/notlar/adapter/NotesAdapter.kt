@@ -823,8 +823,12 @@ class NotesAdapter(
             selectedNoteIds.add(noteId)
         }
 
-        notifyDataSetChanged()
-        onSelectionChange(selectedNoteIds.size)
+        if (selectedNoteIds.isEmpty()) {
+            exitSelectionMode()
+        } else {
+            notifyDataSetChanged()
+            onSelectionChange(selectedNoteIds.size)
+        }
     }
 
     fun selectAll() {
