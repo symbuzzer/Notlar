@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -23,13 +24,15 @@ fun SettingsDialog(
     initialTheme: Int,
     initialDisableVoice: Boolean,
     initialDisableCamera: Boolean,
+    initialAutoBackup: Boolean,
     onDismiss: () -> Unit,
-    onSave: (alignment: String, theme: Int, disableVoice: Boolean, disableCamera: Boolean) -> Unit
+    onSave: (alignment: String, theme: Int, disableVoice: Boolean, disableCamera: Boolean, autoBackup: Boolean) -> Unit
 ) {
     var alignment by rememberSaveable { mutableStateOf(initialAlignment) }
     var theme by rememberSaveable { mutableStateOf(initialTheme) }
     var disableVoice by rememberSaveable { mutableStateOf(initialDisableVoice) }
     var disableCamera by rememberSaveable { mutableStateOf(initialDisableCamera) }
+    var autoBackup by rememberSaveable { mutableStateOf(initialAutoBackup) }
 
     val scrollState = rememberScrollState()
 
@@ -71,6 +74,30 @@ fun SettingsDialog(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = stringResource(id = R.string.backup),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 0.dp)
+                            )
+                            SettingsOptionRow(
+                                text = stringResource(id = R.string.auto_backup),
+                                checked = autoBackup,
+                                onCheckedChange = { autoBackup = it }
+                            )
+                            Text(
+                                text = stringResource(id = R.string.auto_backup_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontStyle = FontStyle.Italic,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 48.dp, end = 8.dp, bottom = 4.dp)
+                            )
+                        }
+
+                        HorizontalDivider()
+
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 text = stringResource(id = R.string.permissions),
@@ -167,7 +194,7 @@ fun SettingsDialog(
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = {
-                            onSave(alignment, theme, disableVoice, disableCamera)
+                            onSave(alignment, theme, disableVoice, disableCamera, autoBackup)
                         }
                     ) {
                         Text(text = stringResource(id = R.string.save_button))

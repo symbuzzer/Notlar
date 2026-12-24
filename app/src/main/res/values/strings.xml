@@ -89,4 +89,6 @@
     <string name="title_hint">Title</string>
     <string name="rename_file_title">Rename</string>
     <string name="file_name_hint">Name</string>
+    <string name="auto_backup">Daily automatic backup</string>
+    <string name="auto_backup_note">Warning! Automatic backups are unencrypted</string>
 </resources>

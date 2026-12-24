@@ -44,6 +44,7 @@ dependencies {
     implementation(libs.play.review.ktx)
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
     implementation("net.lingala.zip4j:zip4j:2.11.6")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     
     implementation(platform("androidx.compose:compose-bom:2024.04.01"))
     implementation("androidx.activity:activity-compose")

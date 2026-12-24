@@ -19,11 +19,11 @@
 - Yazı/belge/dosya ekleme: Her türden metni, dokümanı ve dosyayı Notlar uygulaması ile paylaşarak notlara iliştirme
 - Tarih başlıkları (Bugün, Dün vb.) ile zaman bazlı gruplama
 - Mesaj hizalama seçenekleri (Sağ, Sol, Tam ekran)
-- Notları, eklentileri ve ses kayıtlarını tek tıkla `.not` formatında İndirilenler klasörüne şifreli olarak yedekleme
-- Yedek dosyasından geri yükleme
+- Notları, eklentileri, ses kayıtlarını ve uygulama ayarlarını tek tıkla `.not` formatında İndirilenler klasörüne manuel olarak şifreli yedekleme
+- Günlük otomatik yedekleme seçeneği (Her gece saat 23:59'da otomatik şifresiz yedekleme)
+- Yedek dosyasından geri yükleme (Veritabanı, medya dosyaları ve uygulama ayarları dahil)
 - Geri yükleme sırasında mevcut notlarla birleştirme (Merge) veya üzerine yazma (Overwrite) seçenekleri
 - Uygulamanın çalışması için herhangi bir izne ihtiyaç yok. Ancak sesli not, fotoğraf ve videolu not özellikleri kullanılacaksa mikrofon ve kamera erişimine izin verilmesi gerekir. Bu izinler her zaman geri alınabilir, uygulama ayarlarından bu izinleri kullanan özellikler doğrudan kapatılabilir
-- Şifreli yedekleme
 
 ## Neden Notlar?
 
@@ -42,6 +42,7 @@
 | **Material Components for Android** | Apache License 2.0 |
 | **Google Play Review KTX** | Apache License 2.0 |
 | **SwipeRefreshLayout** | Apache License 2.0 |
+| **AndroidX WorkManager** | Apache License 2.0 |
 | **Zip4j** | Apache License 2.0 |
 | **Jetpack Compose (BOM, Activity, UI, Material3)** | Apache License 2.0 |
 | **Coil** | Apache License 2.0 |
@@ -58,7 +59,7 @@ Bu uygulamaya kaydettiğiniz notlar ve diğer eklentiler, uygulamanın önbelle�
 
 Önbellekte tutulan veriler, uygulamada gerçekleşebilecek bir hata sonucu veya herhangi bir sebeple geri getirilememek üzere silinebilirler. Bu sebeple bunların mutlaka bir yedeğinin olduğundan emin olun.
 
-Yedeklemeler sizin belirlediğiniz şifre ile zip formatında şifrelenip İndirilenler klasörüne kaydedilirler. Alınan yedeklerden tamamen kullanıcı sorumludur.
+Yedeklemeler sizin belirlediğiniz şifre ile (veya günlük otomatik yedekleme açık ise şifresiz olarak) *.not formatında İndirilenler klasörüne kaydedilirler. Alınan yedeklerden tamamen kullanıcı sorumludur.
 
 Notlar uygulamasını indirmek ve kullanmak tamamen kullanıcının sorumluluğundadır. Uygulamanın kullanılmasından kaynaklı zararlardan geliştirici hiç bir şekilde sorumlu tutulamaz.
 

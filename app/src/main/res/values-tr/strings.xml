@@ -89,4 +89,6 @@
     <string name="title_hint">Başlık</string>
     <string name="rename_file_title">Yeniden adlandır</string>
     <string name="file_name_hint">Ad</string>
+    <string name="auto_backup">Günlük otomatik yedekleme</string>
+    <string name="auto_backup_note">Dikkat! Otomatik yedekler şifresizdir</string>
 </resources>

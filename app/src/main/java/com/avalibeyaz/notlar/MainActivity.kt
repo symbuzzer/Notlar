@@ -255,6 +255,11 @@ class MainActivity : AppCompatActivity() {
 
         checkFirstLaunchDisclaimer()
 
+        val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("auto_backup_enabled", false)) {
+            com.avalibeyaz.notlar.worker.AutoBackupScheduler.scheduleAutoBackup(this)
+        }
+
         dbHelper = NotesDatabaseHelper(this)
 
         toolbar = findViewById(R.id.toolbar)
@@ -912,128 +917,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private suspend fun performBackup(password: String) {
-        try {
-            val dbFile = getDatabasePath("notlar.db")
-            if (!dbFile.exists()) {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@MainActivity, getString(R.string.backup_failed), Toast.LENGTH_SHORT).show()
-                }
-                return
-            }
-
-            val timeStr = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            val fileName = "notlar_$timeStr.not"
-
-            val tempZipFile = withContext(Dispatchers.IO) { File.createTempFile("backup_", ".zip", cacheDir) }
-            val innerZipFile = withContext(Dispatchers.IO) { File.createTempFile("backup_inner_", ".zip", cacheDir) }
-
-            try {
-                withContext(Dispatchers.IO) {
-                    val innerZip = ZipFile(innerZipFile)
-                    val innerParameters = ZipParameters()
-
-                    innerParameters.fileNameInZip = "notlar.db"
-                    innerZip.addFile(dbFile, innerParameters)
-
-                    val allNotes = dbHelper.getAllNotes()
-                    val referencedFileNames = mutableSetOf<String>()
-                    for (note in allNotes) {
-                        val mUri = note.mediaUri
-                        if (!mUri.isNullOrBlank()) {
-                            try {
-                                if (mUri.startsWith("file://")) {
-                                    val path = android.net.Uri.parse(mUri).path
-                                    if (path != null) {
-                                        val f = File(path)
-                                        if (f.exists()) referencedFileNames.add(f.name)
-                                    }
-                                } else if (mUri.startsWith("/")) {
-                                    val f = File(mUri)
-                                    if (f.exists()) referencedFileNames.add(f.name)
-                                } else {
-                                    referencedFileNames.add(mUri)
-                                }
-                            } catch (_: Exception) {}
-                        }
-                        val fName = note.fileName
-                        if (!fName.isNullOrBlank()) {
-                            referencedFileNames.add(fName)
-                        }
-                    }
-
-                    val filesFolder = filesDir
-                    if (filesFolder.exists() && filesFolder.isDirectory) {
-                        filesFolder.listFiles()?.forEach { file ->
-                            if (file.isFile && referencedFileNames.contains(file.name)) {
-                                innerParameters.fileNameInZip = "files/${file.name}"
-                                innerZip.addFile(file, innerParameters)
-                            }
-                        }
-                    }
-
-                    val outerZip = ZipFile(tempZipFile, password.toCharArray())
-                    val outerParameters = ZipParameters().apply {
-                        encryptionMethod = EncryptionMethod.AES
-                        aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
-                        isEncryptFiles = true
-                        fileNameInZip = "payload.zip"
-                    }
-                    outerZip.addFile(innerZipFile, outerParameters)
-                }
-            } finally {
-                withContext(Dispatchers.IO) {
-                    innerZipFile.delete()
-                }
-            }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val contentValues = android.content.ContentValues().apply {
-                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-                    put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
-                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
-                }
-                val uri = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
-                if (uri != null) {
-                    val outputStream = contentResolver.openOutputStream(uri)
-                    if (outputStream != null) {
-                        outputStream.use { out ->
-                            withContext(Dispatchers.IO) {
-                                tempZipFile.inputStream().use { inputStream ->
-                                    inputStream.copyTo(out)
-                                }
-                            }
-                        }
-                        BackupManager.setLastBackupTimestamp(this@MainActivity)
-                        withContext(Dispatchers.Main) {
-                            updateLastBackupDisplay()
-                            Toast.makeText(this@MainActivity, getString(R.string.backup_success, fileName), Toast.LENGTH_LONG).show()
-                        }
-                    } else {
-                        withContext(Dispatchers.Main) {
-                            Toast.makeText(this@MainActivity, getString(R.string.backup_failed), Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                } else {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(this@MainActivity, getString(R.string.backup_failed), Toast.LENGTH_SHORT).show()
-                    }
-                }
+        val success = withContext(Dispatchers.IO) {
+            BackupManager.performBackup(this@MainActivity, password)
+        }
+        withContext(Dispatchers.Main) {
+            if (success) {
+                updateLastBackupDisplay()
+                val timeStr = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+                val fileName = "notlar_$timeStr.not"
+                Toast.makeText(this@MainActivity, getString(R.string.backup_success, fileName), Toast.LENGTH_LONG).show()
             } else {
-                val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
-                if (!downloadsDir.exists()) downloadsDir.mkdirs()
-                val destFile = File(downloadsDir, fileName)
-                withContext(Dispatchers.IO) { tempZipFile.copyTo(destFile, overwrite = true) }
-                BackupManager.setLastBackupTimestamp(this@MainActivity)
-                withContext(Dispatchers.Main) {
-                    updateLastBackupDisplay()
-                    Toast.makeText(this@MainActivity, getString(R.string.backup_success, fileName), Toast.LENGTH_LONG).show()
-                }
-            }
-
-            withContext(Dispatchers.IO) { tempZipFile.delete() }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            withContext(Dispatchers.Main) {
                 Toast.makeText(this@MainActivity, getString(R.string.backup_failed), Toast.LENGTH_SHORT).show()
             }
         }
@@ -1050,10 +943,95 @@ class MainActivity : AppCompatActivity() {
                 return
             }
 
-            showRestorePasswordDialog(uri)
+            val tempZipFile = File.createTempFile("restore_check_", ".zip", cacheDir)
+            contentResolver.openInputStream(uri)?.use { input ->
+                tempZipFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+
+            val zipFile = ZipFile(tempZipFile)
+            val isEncrypted = zipFile.isEncrypted
+
+            if (isEncrypted) {
+                tempZipFile.delete()
+                showRestorePasswordDialog(uri)
+            } else {
+                performUnencryptedRestore(tempZipFile)
+            }
         } catch (e: Exception) {
             e.printStackTrace()
             Toast.makeText(this, getString(R.string.restore_failed), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun performUnencryptedRestore(tempZipFile: File) {
+        val progressDialog = showProgressDialog(getString(R.string.restoring))
+        progressDialog.show()
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            val startTime = System.currentTimeMillis()
+            try {
+                val tempExtractDir = File(cacheDir, "restore_extract_${System.currentTimeMillis()}")
+                tempExtractDir.mkdirs()
+
+                val zipFile = ZipFile(tempZipFile)
+                zipFile.extractAll(tempExtractDir.absolutePath)
+                tempZipFile.delete()
+
+                val payloadZip = File(tempExtractDir, "payload.zip")
+                if (payloadZip.exists()) {
+                    val innerExtractDir = File(cacheDir, "inner_extract_${System.currentTimeMillis()}")
+                    innerExtractDir.mkdirs()
+                    try {
+                        val innerZip = ZipFile(payloadZip)
+                        innerZip.extractAll(innerExtractDir.absolutePath)
+                        payloadZip.delete()
+                        innerExtractDir.listFiles()?.forEach { file ->
+                            val dest = File(tempExtractDir, file.name)
+                            if (file.isDirectory) {
+                                file.copyRecursively(dest, overwrite = true)
+                                file.deleteRecursively()
+                            } else {
+                                file.copyTo(dest, overwrite = true)
+                                file.delete()
+                            }
+                        }
+                    } finally {
+                        innerExtractDir.deleteRecursively()
+                    }
+                }
+
+                val elapsedTime = System.currentTimeMillis() - startTime
+                if (elapsedTime < 600) {
+                    kotlinx.coroutines.delay(600 - elapsedTime)
+                }
+
+                withContext(Dispatchers.Main) {
+                    progressDialog.dismiss()
+
+                    if (notesList.isEmpty()) {
+                        performRestoreExtracted(tempExtractDir, merge = false)
+                    } else {
+                        MaterialAlertDialogBuilder(this@MainActivity)
+                            .setTitle(getString(R.string.merge_dialog_title))
+                            .setPositiveButton(getString(R.string.merge_dialog_yes)) { _, _ ->
+                                performRestoreExtracted(tempExtractDir, merge = true)
+                            }
+                            .setNegativeButton(getString(R.string.merge_dialog_no)) { _, _ ->
+                                performRestoreExtracted(tempExtractDir, merge = false)
+                            }
+                            .show()
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                tempZipFile.delete()
+                withContext(Dispatchers.Main) {
+                    progressDialog.dismiss()
+                    Toast.makeText(this@MainActivity, getString(R.string.restore_failed), Toast.LENGTH_SHORT).show()
+                }
+            }
         }
     }
 
@@ -1252,10 +1230,28 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            val extractedPrefsFile = File(tempExtractDir, "shared_prefs/notlar_prefs.xml")
+            if (extractedPrefsFile.exists()) {
+                BackupManager.restorePreferencesFromFile(this, extractedPrefsFile)
+            }
+
+            BackupManager.setLastBackupTimestamp(this, System.currentTimeMillis())
+
             tempExtractDir.deleteRecursively()
 
-            loadNotes()
+            val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
+            val restoredTheme = ThemeManager.getThemeMode(this)
+            ThemeManager.applyNightMode(restoredTheme)
+            ThemeManager.updateLauncherAlias(this, restoredTheme)
+
+            if (prefs.getBoolean("auto_backup_enabled", false)) {
+                com.avalibeyaz.notlar.worker.AutoBackupScheduler.scheduleAutoBackup(this)
+            } else {
+                com.avalibeyaz.notlar.worker.AutoBackupScheduler.cancelAutoBackup(this)
+            }
+
             Toast.makeText(this, getString(R.string.restore_success), Toast.LENGTH_SHORT).show()
+            recreate()
         } catch (e: Exception) {
             e.printStackTrace()
             Toast.makeText(this, getString(R.string.restore_failed), Toast.LENGTH_SHORT).show()
@@ -2145,6 +2141,7 @@ class MainActivity : AppCompatActivity() {
         val currentTheme = ThemeManager.getThemeMode(this).value
         val currentDisableMic = prefs.getBoolean("disable_voice_recording", false)
         val currentDisableCamera = prefs.getBoolean("disable_camera_recording", false)
+        val currentAutoBackup = prefs.getBoolean("auto_backup_enabled", false)
 
         val dialog = androidx.appcompat.app.AppCompatDialog(this)
         val activity = this
@@ -2157,8 +2154,9 @@ class MainActivity : AppCompatActivity() {
                         initialTheme = currentTheme,
                         initialDisableVoice = currentDisableMic,
                         initialDisableCamera = currentDisableCamera,
+                        initialAutoBackup = currentAutoBackup,
                         onDismiss = { dialog.dismiss() },
-                        onSave = { al, th, dv, dc ->
+                        onSave = { al, th, dv, dc, ab ->
                             var tempDisableMic = dv
                             var tempDisableCamera = dc
 
@@ -2168,7 +2166,14 @@ class MainActivity : AppCompatActivity() {
                                     .putInt(ThemeManager.KEY_THEME_MODE, th)
                                     .putBoolean("disable_voice_recording", tempDisableMic)
                                     .putBoolean("disable_camera_recording", tempDisableCamera)
+                                    .putBoolean("auto_backup_enabled", ab)
                                     .commit()
+
+                                if (ab) {
+                                    com.avalibeyaz.notlar.worker.AutoBackupScheduler.scheduleAutoBackup(activity)
+                                } else {
+                                    com.avalibeyaz.notlar.worker.AutoBackupScheduler.cancelAutoBackup(activity)
+                                }
 
                                 notesAdapter.alignmentMode = al
                                 notesAdapter.notifyDataSetChanged()
@@ -2481,6 +2486,14 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateLastBackupDisplay()
+        if (com.avalibeyaz.notlar.worker.AutoBackupScheduler.shouldTakeDailyBackup(this)) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                BackupManager.performBackup(this@MainActivity, null)
+                withContext(Dispatchers.Main) {
+                    updateLastBackupDisplay()
+                }
+            }
+        }
     }
 
     private fun updateLastBackupDisplay() {
