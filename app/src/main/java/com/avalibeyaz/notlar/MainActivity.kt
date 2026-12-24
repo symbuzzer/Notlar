@@ -925,51 +925,64 @@ class MainActivity : AppCompatActivity() {
             val fileName = "notlar_$timeStr.not"
 
             val tempZipFile = withContext(Dispatchers.IO) { File.createTempFile("backup_", ".zip", cacheDir) }
-            val zipFile = ZipFile(tempZipFile, password.toCharArray())
-            val parameters = ZipParameters().apply {
-                encryptionMethod = EncryptionMethod.AES
-                aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
-                isEncryptFiles = true
-            }
+            val innerZipFile = withContext(Dispatchers.IO) { File.createTempFile("backup_inner_", ".zip", cacheDir) }
 
-            withContext(Dispatchers.IO) {
-                parameters.fileNameInZip = "notlar.db"
-                zipFile.addFile(dbFile, parameters)
+            try {
+                withContext(Dispatchers.IO) {
+                    val innerZip = ZipFile(innerZipFile)
+                    val innerParameters = ZipParameters()
 
-                val allNotes = dbHelper.getAllNotes()
-                val referencedFileNames = mutableSetOf<String>()
-                for (note in allNotes) {
-                    val mUri = note.mediaUri
-                    if (!mUri.isNullOrBlank()) {
-                        try {
-                            if (mUri.startsWith("file://")) {
-                                val path = android.net.Uri.parse(mUri).path
-                                if (path != null) {
-                                    val f = File(path)
+                    innerParameters.fileNameInZip = "notlar.db"
+                    innerZip.addFile(dbFile, innerParameters)
+
+                    val allNotes = dbHelper.getAllNotes()
+                    val referencedFileNames = mutableSetOf<String>()
+                    for (note in allNotes) {
+                        val mUri = note.mediaUri
+                        if (!mUri.isNullOrBlank()) {
+                            try {
+                                if (mUri.startsWith("file://")) {
+                                    val path = android.net.Uri.parse(mUri).path
+                                    if (path != null) {
+                                        val f = File(path)
+                                        if (f.exists()) referencedFileNames.add(f.name)
+                                    }
+                                } else if (mUri.startsWith("/")) {
+                                    val f = File(mUri)
                                     if (f.exists()) referencedFileNames.add(f.name)
+                                } else {
+                                    referencedFileNames.add(mUri)
                                 }
-                            } else if (mUri.startsWith("/")) {
-                                val f = File(mUri)
-                                if (f.exists()) referencedFileNames.add(f.name)
-                            } else {
-                                referencedFileNames.add(mUri)
-                            }
-                        } catch (_: Exception) {}
-                    }
-                    val fName = note.fileName
-                    if (!fName.isNullOrBlank()) {
-                        referencedFileNames.add(fName)
-                    }
-                }
-
-                val filesFolder = filesDir
-                if (filesFolder.exists() && filesFolder.isDirectory) {
-                    filesFolder.listFiles()?.forEach { file ->
-                        if (file.isFile && referencedFileNames.contains(file.name)) {
-                            parameters.fileNameInZip = "files/${file.name}"
-                            zipFile.addFile(file, parameters)
+                            } catch (_: Exception) {}
+                        }
+                        val fName = note.fileName
+                        if (!fName.isNullOrBlank()) {
+                            referencedFileNames.add(fName)
                         }
                     }
+
+                    val filesFolder = filesDir
+                    if (filesFolder.exists() && filesFolder.isDirectory) {
+                        filesFolder.listFiles()?.forEach { file ->
+                            if (file.isFile && referencedFileNames.contains(file.name)) {
+                                innerParameters.fileNameInZip = "files/${file.name}"
+                                innerZip.addFile(file, innerParameters)
+                            }
+                        }
+                    }
+
+                    val outerZip = ZipFile(tempZipFile, password.toCharArray())
+                    val outerParameters = ZipParameters().apply {
+                        encryptionMethod = EncryptionMethod.AES
+                        aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
+                        isEncryptFiles = true
+                        fileNameInZip = "payload.zip"
+                    }
+                    outerZip.addFile(innerZipFile, outerParameters)
+                }
+            } finally {
+                withContext(Dispatchers.IO) {
+                    innerZipFile.delete()
                 }
             }
 
@@ -1114,6 +1127,29 @@ class MainActivity : AppCompatActivity() {
                         }
                         zipFile.extractAll(tempExtractDir.absolutePath)
                         tempZipFile.delete()
+
+                        val payloadZip = File(tempExtractDir, "payload.zip")
+                        if (payloadZip.exists()) {
+                            val innerExtractDir = File(cacheDir, "inner_extract_${System.currentTimeMillis()}")
+                            innerExtractDir.mkdirs()
+                            try {
+                                val innerZip = ZipFile(payloadZip)
+                                innerZip.extractAll(innerExtractDir.absolutePath)
+                                payloadZip.delete()
+                                innerExtractDir.listFiles()?.forEach { file ->
+                                    val dest = File(tempExtractDir, file.name)
+                                    if (file.isDirectory) {
+                                        file.copyRecursively(dest, overwrite = true)
+                                        file.deleteRecursively()
+                                    } else {
+                                        file.copyTo(dest, overwrite = true)
+                                        file.delete()
+                                    }
+                                }
+                            } finally {
+                                innerExtractDir.deleteRecursively()
+                            }
+                        }
 
                         val elapsedTime = System.currentTimeMillis() - startTime
                         if (elapsedTime < 600) {
