@@ -8,7 +8,7 @@ import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
 import com.avalibeyaz.notlar.ui.ThemeManager
 
-open class SplashActivity : AppCompatActivity() {
+class SplashActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeManager.applySavedTheme(this)
         super.onCreate(savedInstanceState)
@@ -26,8 +26,3 @@ open class SplashActivity : AppCompatActivity() {
         }, 500)
     }
 }
-
-class SplashActivitySystem : SplashActivity()
-class SplashActivityLight : SplashActivity()
-class SplashActivityDark : SplashActivity()
-class SplashActivityOled : SplashActivity()

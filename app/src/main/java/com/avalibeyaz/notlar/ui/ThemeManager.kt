@@ -1,9 +1,7 @@
 package com.avalibeyaz.notlar.ui
 
 import android.app.Activity
-import android.content.ComponentName
 import android.content.Context
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.util.TypedValue
 import androidx.annotation.AttrRes
@@ -61,39 +59,6 @@ object ThemeManager {
         } else {
             activity.setTheme(R.style.Theme_Notlar)
         }
-    }
-
-    /** Updates the active launcher component alias in PackageManager so the Android OS
-     * draws the exact window background color for cold launch before process start. */
-    fun updateLauncherAlias(context: Context, mode: ThemeMode) {
-        try {
-            val pm = context.packageManager
-            val pkg = context.packageName
-
-            val aliases = mapOf(
-                ThemeMode.SYSTEM to ComponentName(pkg, "$pkg.LauncherSystem"),
-                ThemeMode.LIGHT to ComponentName(pkg, "$pkg.LauncherLight"),
-                ThemeMode.DARK to ComponentName(pkg, "$pkg.LauncherDark"),
-                ThemeMode.OLED to ComponentName(pkg, "$pkg.LauncherOled")
-            )
-
-            val target = aliases[mode] ?: aliases[ThemeMode.SYSTEM]!!
-
-            aliases.values.forEach { alias ->
-                val state = if (alias == target) {
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                } else {
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                }
-                if (pm.getComponentEnabledSetting(alias) != state) {
-                    pm.setComponentEnabledSetting(
-                        alias,
-                        state,
-                        PackageManager.DONT_KILL_APP
-                    )
-                }
-            }
-        } catch (_: Exception) {}
     }
 
     /** Returns the exact splash background color for the user's selected theme mode. */

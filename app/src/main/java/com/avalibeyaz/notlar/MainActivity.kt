@@ -1246,7 +1246,6 @@ class MainActivity : AppCompatActivity() {
             val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
             val restoredTheme = ThemeManager.getThemeMode(this)
             ThemeManager.applyNightMode(restoredTheme)
-            ThemeManager.updateLauncherAlias(this, restoredTheme)
 
             if (prefs.getBoolean("auto_backup_enabled", false)) {
                 com.avalibeyaz.notlar.worker.AutoBackupScheduler.scheduleAutoBackup(this)
@@ -2186,7 +2185,11 @@ class MainActivity : AppCompatActivity() {
 
                                 activity.syncMicButtonVisibility(tempDisableMic)
                                 dialog.dismiss()
-                                activity.recreate()
+                                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                    try {
+                                        activity.recreate()
+                                    } catch (_: Exception) {}
+                                }, 150)
                             }
 
                             if (!tempDisableCamera && ContextCompat.checkSelfPermission(activity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
