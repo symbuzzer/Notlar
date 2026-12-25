@@ -8,5 +8,6 @@ class NotlarApplication : Application() {
         super.onCreate()
         val mode = ThemeManager.getThemeMode(this)
         ThemeManager.applyNightMode(mode)
+        ThemeManager.updateLauncherAlias(this, mode)
     }
 }

@@ -2,6 +2,14 @@
 # By default, the flags in this file are appended to flags specified in
 # getDefaultProguardFile('proguard-android-optimize.txt').
 
+# Keep SplashActivity and launcher alias entry points
+-keep class com.avalibeyaz.notlar.SplashActivity** { *; }
+-keep class com.avalibeyaz.notlar.worker.** { *; }
+-keep class com.avalibeyaz.notlar.data.BackupManager { *; }
+
+# Keep Zip4j
+-keep class net.lingala.zip4j.** { *; }
+
 # Obfuscation and Security Hardening
 -repackageclasses 'com.avalibeyaz.notlar.obscured'
 -allowaccessmodification
@@ -24,4 +32,3 @@
     public static int v(...);
     public static int d(...);
 }
-

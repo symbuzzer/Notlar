@@ -52,7 +52,7 @@ object ThemeManager {
         AppCompatDelegate.setDefaultNightMode(mode.nightMode)
     }
 
-    /** Call before super.onCreate(): sets night mode, activity theme, and updates launcher alias. */
+    /** Call before super.onCreate(): sets night mode and activity theme. */
     fun applySavedTheme(activity: Activity) {
         val mode = getThemeMode(activity)
         applyNightMode(mode)
@@ -61,7 +61,6 @@ object ThemeManager {
         } else {
             activity.setTheme(R.style.Theme_Notlar)
         }
-        updateLauncherAlias(activity, mode)
     }
 
     /** Updates the active launcher component alias in PackageManager so the Android OS
@@ -72,10 +71,10 @@ object ThemeManager {
             val pkg = context.packageName
 
             val aliases = mapOf(
-                ThemeMode.SYSTEM to ComponentName(pkg, "$pkg.SplashActivitySystem"),
-                ThemeMode.LIGHT to ComponentName(pkg, "$pkg.SplashActivityLight"),
-                ThemeMode.DARK to ComponentName(pkg, "$pkg.SplashActivityDark"),
-                ThemeMode.OLED to ComponentName(pkg, "$pkg.SplashActivityOled")
+                ThemeMode.SYSTEM to ComponentName(pkg, "$pkg.LauncherSystem"),
+                ThemeMode.LIGHT to ComponentName(pkg, "$pkg.LauncherLight"),
+                ThemeMode.DARK to ComponentName(pkg, "$pkg.LauncherDark"),
+                ThemeMode.OLED to ComponentName(pkg, "$pkg.LauncherOled")
             )
 
             val target = aliases[mode] ?: aliases[ThemeMode.SYSTEM]!!

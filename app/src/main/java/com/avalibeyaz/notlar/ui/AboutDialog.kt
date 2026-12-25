@@ -1,6 +1,7 @@
 package com.avalibeyaz.notlar.ui
 
 import android.content.Intent
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -156,11 +157,27 @@ fun AboutDialog(
                         onClick = { uriHandler.openUri("https://wa.me/AvAliBEYAZ") }
                     )
 
-                    AboutLinkItem(
-                        icon = Icons.Default.Shop,
-                        description = stringResource(id = R.string.rate_app),
-                        onClick = { RatingManager.launchRatingAndStoreFlow(context) }
-                    )
+                    val isPlayStoreInstall = remember(context) {
+                        try {
+                            val installer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
+                            } else {
+                                @Suppress("DEPRECATION")
+                                context.packageManager.getInstallerPackageName(context.packageName)
+                            }
+                            installer == "com.android.vending"
+                        } catch (_: Exception) {
+                            false
+                        }
+                    }
+
+                    if (isPlayStoreInstall) {
+                        AboutLinkItem(
+                            icon = Icons.Default.Shop,
+                            description = stringResource(id = R.string.rate_app),
+                            onClick = { RatingManager.launchRatingAndStoreFlow(context) }
+                        )
+                    }
 
                     AboutLinkItem(
                         icon = Icons.Default.Security,

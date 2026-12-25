@@ -255,9 +255,13 @@ class MainActivity : AppCompatActivity() {
 
         checkFirstLaunchDisclaimer()
 
-        val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("auto_backup_enabled", false)) {
-            com.avalibeyaz.notlar.worker.AutoBackupScheduler.scheduleAutoBackup(this)
+        try {
+            val prefs = getSharedPreferences("notlar_prefs", Context.MODE_PRIVATE)
+            if (prefs.getBoolean("auto_backup_enabled", false)) {
+                com.avalibeyaz.notlar.worker.AutoBackupScheduler.scheduleAutoBackup(this)
+            }
+        } catch (e: Throwable) {
+            e.printStackTrace()
         }
 
         dbHelper = NotesDatabaseHelper(this)
@@ -2485,14 +2489,22 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        updateLastBackupDisplay()
-        if (com.avalibeyaz.notlar.worker.AutoBackupScheduler.shouldTakeDailyBackup(this)) {
-            lifecycleScope.launch(Dispatchers.IO) {
-                BackupManager.performBackup(this@MainActivity, null)
-                withContext(Dispatchers.Main) {
-                    updateLastBackupDisplay()
+        try {
+            updateLastBackupDisplay()
+            if (com.avalibeyaz.notlar.worker.AutoBackupScheduler.shouldTakeDailyBackup(this)) {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        BackupManager.performBackup(this@MainActivity, null)
+                        withContext(Dispatchers.Main) {
+                            updateLastBackupDisplay()
+                        }
+                    } catch (e: Throwable) {
+                        e.printStackTrace()
+                    }
                 }
             }
+        } catch (e: Throwable) {
+            e.printStackTrace()
         }
     }
 
