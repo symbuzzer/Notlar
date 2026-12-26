@@ -110,6 +110,7 @@ class NotesAdapter(
         val cbSelect: CheckBox = itemView.findViewById(R.id.cbSelect)
         val spaceSpacer: View = itemView.findViewById(R.id.spaceSpacer)
         val ivNoteImage: ImageView = itemView.findViewById(R.id.ivNoteImage)
+        val ivPlayOverlay: ImageView = itemView.findViewById(R.id.ivPlayOverlay)
         val tvImageTitle: TextView = itemView.findViewById(R.id.tvImageTitle)
         val layoutFileAttachment: View = itemView.findViewById(R.id.layoutFileAttachment)
         val ivFileIcon: ImageView = itemView.findViewById(R.id.ivFileIcon)
@@ -334,10 +335,11 @@ class NotesAdapter(
 
             val minWidthPx = (210 * context.resources.displayMetrics.density).toInt()
 
-            when (note.type) {
-                Note.TYPE_IMAGE -> {
+            when {
+                note.type == Note.TYPE_IMAGE || isVideo -> {
                     holder.bubbleContainer.minimumWidth = 0
                     holder.ivNoteImage.visibility = View.VISIBLE
+                    holder.ivPlayOverlay.visibility = if (isVideo) View.VISIBLE else View.GONE
                     holder.layoutFileAttachment.visibility = View.GONE
                     
                     val imageName = note.fileName.takeIf { !it.isNullOrBlank() } ?: note.content
@@ -380,13 +382,17 @@ class NotesAdapter(
                     }
 
                     note.mediaUri?.let { uriString ->
-                        holder.ivNoteImage.load(uriString) {
-                            crossfade(true)
+                        if (isVideo) {
+                            loadVideoThumbnail(context, uriString, holder.ivNoteImage)
+                        } else {
+                            holder.ivNoteImage.load(uriString) {
+                                crossfade(true)
+                            }
                         }
                     }
-                    holder.ivNoteImage.setOnClickListener { _ ->
+                    val mediaClickListener = View.OnClickListener { _ ->
                         if (dimmedNoteId != null && dimmedNoteId != note.id) {
-                            return@setOnClickListener
+                            return@OnClickListener
                         }
                         if (isSelectionMode) {
                             toggleSelection(note.id)
@@ -394,9 +400,12 @@ class NotesAdapter(
                             onMediaClick(note)
                         }
                     }
-                    holder.ivNoteImage.setOnLongClickListener { _ ->
+                    holder.ivNoteImage.setOnClickListener(mediaClickListener)
+                    holder.ivPlayOverlay.setOnClickListener(mediaClickListener)
+
+                    val mediaLongClickListener = View.OnLongClickListener { _ ->
                         if (dimmedNoteId != null) {
-                            return@setOnLongClickListener true
+                            return@OnLongClickListener true
                         }
                         if (!isSelectionMode) {
                             onNoteLongClick(note)
@@ -405,6 +414,8 @@ class NotesAdapter(
                         }
                         true
                     }
+                    holder.ivNoteImage.setOnLongClickListener(mediaLongClickListener)
+                    holder.ivPlayOverlay.setOnLongClickListener(mediaLongClickListener)
 
                     if (note.content.isNotBlank() && note.content != note.fileName) {
                         bindNoteContent(holder, note)
@@ -413,9 +424,10 @@ class NotesAdapter(
                         holder.layoutTasksContainer.visibility = View.GONE
                     }
                 }
-                Note.TYPE_FILE -> {
+                note.type == Note.TYPE_FILE -> {
                     holder.bubbleContainer.minimumWidth = minWidthPx
                     holder.ivNoteImage.visibility = View.GONE
+                    holder.ivPlayOverlay.visibility = View.GONE
                     holder.tvImageTitle.visibility = View.GONE
                     holder.tvImageTitle.setOnClickListener(null)
                     holder.tvImageTitle.setOnLongClickListener(null)
@@ -541,6 +553,7 @@ class NotesAdapter(
                 else -> {
                     holder.bubbleContainer.minimumWidth = 0
                     holder.ivNoteImage.visibility = View.GONE
+                    holder.ivPlayOverlay.visibility = View.GONE
                     holder.tvImageTitle.visibility = View.GONE
                     holder.tvImageTitle.setOnClickListener(null)
                     holder.tvImageTitle.setOnLongClickListener(null)
@@ -794,6 +807,28 @@ class NotesAdapter(
             durationStr?.toLongOrNull() ?: 0L
         } catch (_: Exception) {
             0L
+        }
+    }
+
+    private fun loadVideoThumbnail(context: Context, uriString: String, imageView: ImageView) {
+        try {
+            val retriever = MediaMetadataRetriever()
+            val file = getFileFromUriString(uriString)
+            if (file != null && file.exists()) {
+                retriever.setDataSource(file.absolutePath)
+            } else {
+                retriever.setDataSource(context, Uri.parse(uriString))
+            }
+            val bitmap = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            retriever.release()
+            if (bitmap != null) {
+                imageView.setImageBitmap(bitmap)
+            } else {
+                imageView.setImageResource(R.drawable.ic_video)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            imageView.setImageResource(R.drawable.ic_video)
         }
     }
 

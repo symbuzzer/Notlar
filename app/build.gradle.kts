@@ -11,8 +11,8 @@ android {
         applicationId = "com.avalibeyaz.notlar"
         minSdk = 24
         targetSdk = 36
-        versionCode = 18
-        versionName = "1.0.13"
+        versionCode = 19
+        versionName = "1.0.14"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -52,6 +52,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("io.coil-kt:coil-compose:2.6.0")
+    implementation("io.coil-kt:coil-video:2.6.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)

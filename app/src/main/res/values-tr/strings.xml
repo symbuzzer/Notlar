@@ -91,4 +91,5 @@
     <string name="file_name_hint">Ad</string>
     <string name="auto_backup">Günlük otomatik yedekleme</string>
     <string name="auto_backup_note">Dikkat! Otomatik yedekler şifresizdir</string>
+    <string name="play">Oynat</string>
 </resources>
